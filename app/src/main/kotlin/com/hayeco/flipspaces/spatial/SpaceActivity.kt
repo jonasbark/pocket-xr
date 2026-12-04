@@ -252,6 +252,10 @@ class SpaceActivity : Activity() {
             ?: (onPhone && lastLocal.getBoolean(KEY_LOCAL, false)))
         if (onPhone && !presented) lastLocal.edit().putBoolean(KEY_LOCAL, local).apply()
         if (local) {
+            // Unreleased (Jonas: "investigate huge battery usage of Pocket XR"): on the phone's own screen the Space lets
+            // the screen go off after the phone's usual timeout. Kept on, a Space left on the table drew its windows at
+            // full rate on a lit screen until the battery ran out. With glasses the phone's screen is not the Space's.
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             renderer.localView = true
             view.setOnTouchListener(::localTouchEvent)
             // The bar is drawn over the Space here, so the GL surface goes under the window's views (the window is not

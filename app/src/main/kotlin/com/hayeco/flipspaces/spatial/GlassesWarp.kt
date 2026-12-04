@@ -25,6 +25,7 @@ import com.hayeco.flipspaces.platform.ShizukuBridge
 object GlassesWarp {
     const val TAG = "FlipSpaces/Warp"
     private const val TICK_MS = 10L
+    private const val IDLE_TICK_MS = 250L
     private const val CONNECT_TIMEOUT_MS = 1500
     private const val READ_TIMEOUT_MS = 200
     private const val USB_CHECK_MS = 250L
@@ -406,8 +407,11 @@ object GlassesWarp {
             }
             closeNow?.let { runCatching { it.close() } }
             if (openNow) Thread({ open() }, "glasses-warp-open").apply { isDaemon = true; start() }
+            // Unreleased (battery): with the warp off and no link, nothing here needs 10 ms ticks; a quarter second
+            // still picks up the switch soon. 100 wake-ups a second all session long (the Space on the phone too) before.
+            val resting = synchronized(lock) { controller.phase == GlassesWarpController.Phase.IDLE && link == null && !opening }
             try {
-                Thread.sleep(TICK_MS)
+                Thread.sleep(if (resting) IDLE_TICK_MS else TICK_MS)
             } catch (_: InterruptedException) {
                 return
             }

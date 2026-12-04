@@ -48,6 +48,9 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 - **The Mac has its own view in the launcher.** The launcher's Mac button, and a Mac button that takes Close's place on
   the phone Space's bar, open the launcher on the connected Mac: its open windows, then its apps, as tiles, with a
   search that looks on the Mac only. With no Mac connected they open a Mac window on its connect page, as before.
+- **The Space on the phone lets the screen go off.** It kept the phone's screen on for as long as it was open, so a
+  Space left on the table drew its windows on a lit screen until the battery ran out. It now goes off after the
+  phone's usual screen timeout. The glasses' warp also stops checking 100 times a second while it is off.
 - **Two Macs at once, and each Mac window says which Mac it is on.** A Mac window's list has Another Mac, which adds a
   Mac rather than replacing the one connected, and the connect page can forget a Mac. Every Mac known connects, each
   over its own link, and the launcher, the Mac view and the bar show both Macs' windows and apps. With two Macs, a Mac
