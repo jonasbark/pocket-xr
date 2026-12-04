@@ -48,6 +48,12 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 - **The Mac has its own view in the launcher.** The launcher's Mac button, and a Mac button that takes Close's place on
   the phone Space's bar, open the launcher on the connected Mac: its open windows, then its apps, as tiles, with a
   search that looks on the Mac only. With no Mac connected they open a Mac window on its connect page, as before.
+- **Two Macs at once, and each Mac window says which Mac it is on.** A Mac window's list has Another Mac, which adds a
+  Mac rather than replacing the one connected, and the connect page can forget a Mac. Every Mac known connects, each
+  over its own link, and the launcher, the Mac view and the bar show both Macs' windows and apps. With two Macs, a Mac
+  tile and a Mac window's icon in the bar wear the Mac's short name ("Pro", "Air") instead of the laptop, and the
+  window list puts it before each window. A Mac window's row of controls has a laptop and its Mac's name right of
+  Back.
 - **A window filling the phone's screen can be moved and resized again.** Fill screen and the snaps used the screen
   edge to edge, which put a window's Move pill and buttons, its grab band and its resize corner off the screen. Snaps
   now leave room for them at the screen's edges.

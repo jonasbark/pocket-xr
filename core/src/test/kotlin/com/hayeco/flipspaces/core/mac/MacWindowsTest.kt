@@ -117,4 +117,71 @@ class MacSharedTest {
         assertEquals("com.apple.TextEdit", MacAppTile.bundleOf(tiles[0]))
         assertEquals(emptyList<Any>(), MacAppTile.tiles(back.copy(connected = false), "own.pkg"))
     }
+
+    // Unreleased (two Macs at once, Jonas: "ensure I can tell apart macbook air and macbook pro apps").
+
+    @Test
+    fun macNamesShortenToTheModel() {
+        assertEquals("Pro", MacNames.short("MacBook Pro von Jonas"))
+        assertEquals("Air", MacNames.short("Jonas’s MacBook Air"))
+        assertEquals("mini", MacNames.short("Mac mini"))
+        assertEquals("Studio", MacNames.short("Mac Studio (2))"))
+        assertEquals("Büro", MacNames.short("Büro"))
+        assertEquals("Mac", MacNames.short(""))
+    }
+
+    @Test
+    fun phoneIdsKeepTwoMacsWindowsApart() {
+        val pro = MacIds.phoneId(0, 23011)
+        val air = MacIds.phoneId(1, 23011)
+        org.junit.Assert.assertNotEquals(pro, air)
+        assertEquals(1, MacIds.macOf(air))
+        assertEquals(23011, MacIds.agentId(air))
+        assertEquals(0, MacIds.macOf(pro))
+    }
+
+    @Test
+    fun twoMacsGoThroughTheSharedFileWithTheirWindowsAndApps() {
+        val proWin = MacWindowInfo(MacIds.phoneId(0, 5), "Safari", "com.apple.Safari", "Pro page", 1000f, 700f, 0, "MacBook Pro")
+        val airWin = MacWindowInfo(MacIds.phoneId(1, 5), "Safari", "com.apple.Safari", "Air page", 1000f, 700f, 1, "MacBook Air")
+        val apps = listOf(MacAppInfo("com.apple.Safari", "Safari", 0), MacAppInfo("com.apple.Safari", "Safari", 1))
+        val macs = listOf(MacInfo(0, "MacBook Pro", true), MacInfo(1, "MacBook Air", true))
+        val back = MacShared.decode(MacShared(true, "MacBook Pro, MacBook Air", listOf(proWin, airWin), mapOf(0 to airWin.id), apps, macs).encode())
+        assertEquals(listOf(proWin, airWin), back.windows)
+        assertEquals(apps, back.apps)
+        assertEquals(macs, back.macs)
+        assertEquals(mapOf(0 to airWin.id), back.shown)
+        val appTiles = MacAppTile.tiles(back, "pkg")
+        assertEquals(listOf(0, 1), appTiles.map { MacAppTile.macOf(it) })
+        assertTrue(appTiles.all { MacAppTile.bundleOf(it) == "com.apple.Safari" })
+        org.junit.Assert.assertNotEquals(appTiles[0].key, appTiles[1].key)
+        val winTiles = MacTile.tiles(back, "pkg")
+        assertEquals(listOf(0, 1), winTiles.map { MacTile.macOfAny(it) })
+        assertEquals(mapOf(0 to "Pro", 1 to "Air"), MacTile.tags(back))
+        assertEquals(emptyMap<Int, String>(), MacTile.tags(back.copy(macs = macs.take(1))))
+        org.junit.Assert.assertNull(MacTile.macOfAny(com.hayeco.flipspaces.core.AppEntry("Chrome", "com.android.chrome", "Main")))
+    }
+
+    @Test
+    fun aMacThatIsAwayHasNoAppTiles() {
+        val apps = listOf(MacAppInfo("a", "A", 0), MacAppInfo("b", "B", 1))
+        val shared = MacShared(true, "Pro", emptyList(), emptyMap(), apps, listOf(MacInfo(0, "Pro", true), MacInfo(1, "Air", false)))
+        assertEquals(listOf("A"), MacAppTile.tiles(shared, "pkg").map { it.label })
+    }
+
+    @Test
+    fun anOlderAppTileIsOnTheFirstMac() {
+        val old = com.hayeco.flipspaces.core.AppEntry("Safari", "pkg", "mac-app:com.apple.Safari")
+        assertEquals("com.apple.Safari", MacAppTile.bundleOf(old))
+        assertEquals(0, MacAppTile.macOf(old))
+    }
+
+    @Test
+    fun aSlotOnOneMacFindsItsWindowOnlyThere() {
+        val pro = MacWindowInfo(MacIds.phoneId(0, 7), "Notes", "com.apple.Notes", "List", 800f, 600f, 0)
+        val air = MacWindowInfo(MacIds.phoneId(1, 7), "Notes", "com.apple.Notes", "List", 800f, 600f, 1)
+        assertEquals(air, MacWindowMatch.find(MacSlotChoice("com.apple.Notes", "List", 1), listOf(pro, air), emptySet()))
+        assertEquals(pro, MacWindowMatch.find(MacSlotChoice("com.apple.Notes", "List"), listOf(pro, air), emptySet()))
+        org.junit.Assert.assertNull(MacWindowMatch.find(MacSlotChoice("com.apple.Notes", "List", 1), listOf(pro), emptySet()))
+    }
 }

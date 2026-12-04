@@ -12,6 +12,7 @@
     <string name="mac_pick_title">Janelas em %1$s</string>
     <string name="mac_no_windows">O Mac ainda não compartilha janelas. Abra uma no Mac e ela aparece aqui.</string>
     <string name="mac_other_mac">Outro Mac</string>
+    <string name="mac_forget">Esquecer %1$s</string>
     <string name="mac_waiting_for_app">Abrindo %1$s no Mac… A janela aparece aqui assim que abrir.</string>
     <string name="local_mac">Mac</string>
 </resources>

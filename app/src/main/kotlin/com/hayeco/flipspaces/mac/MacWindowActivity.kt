@@ -27,6 +27,7 @@ import com.hayeco.flipspaces.Log
 import com.hayeco.flipspaces.R
 import com.hayeco.flipspaces.core.mac.MacFit
 import com.hayeco.flipspaces.core.mac.MacInput
+import com.hayeco.flipspaces.core.mac.MacNames
 import com.hayeco.flipspaces.core.mac.MacSlotChoice
 import com.hayeco.flipspaces.core.mac.MacTouch
 import com.hayeco.flipspaces.core.mac.MacWindowInfo
@@ -172,7 +173,7 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
     private fun render() {
         if (isFinishing || isDestroyed) return
         val w = window
-        if (MacLink.state != MacLink.State.CONNECTED) {
+        if (MacLink.state != MacLink.State.CONNECTED || (adding && w == null)) {
             if (w != null) stopWindow()
             showConnect()
             return
@@ -196,7 +197,8 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
             MacLink.state == MacLink.State.CONNECTING -> getString(R.string.mac_connecting, MacLink.host ?: "")
             else -> getString(R.string.mac_connect_hint)
         }
-        val shown = "$status|${found.joinToString()}"
+        val known = MacLink.macs
+        val shown = "$status|${found.joinToString()}|$known|$adding"
         if (page.visibility == View.VISIBLE && shown == connectShown) return
         connectShown = shown
         page.visibility = View.VISIBLE
@@ -204,7 +206,7 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
         pageBody.removeAllViews()
         title(getString(R.string.mac_connect_title))
         text(status)
-        for (mac in found) button(mac.name.ifBlank { mac.address }) { MacLink.connect(mac.address, mac.port) }
+        for (mac in found) button(mac.name.ifBlank { mac.address }) { adding = false; MacLink.connect(mac.address, mac.port) }
         val typed = addressField?.text?.toString() ?: MacLink.host ?: ""
         val field = EditText(this).apply {
             hint = getString(R.string.mac_address_hint)
@@ -221,15 +223,22 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
         addressField = field
         pageBody.addView(field, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
         button(getString(R.string.mac_connect)) { connectTyped() }
+        // Unreleased (two Macs at once): the Macs known, each to forget; back to the windows while one is connected.
+        for (m in known) button(getString(R.string.mac_forget, m.name)) { MacLink.forget(m.index); render() }
+        if (adding && MacLink.state == MacLink.State.CONNECTED) button(getString(android.R.string.cancel)) { adding = false; render() }
     }
 
     private var connectShown: String? = null
+
+    /** Unreleased (two Macs at once): "Another Mac" shows the connect page while a Mac is connected, to add one. */
+    private var adding = false
 
     private fun connectTyped() {
         val t = addressField?.text?.toString()?.trim().orEmpty()
         if (t.isEmpty()) return
         val colon = t.lastIndexOf(':')
         val port = if (colon > 0 && t.count { it == ':' } == 1) t.substring(colon + 1).toIntOrNull() else null
+        adding = false
         MacLink.connect(if (port != null) t.substring(0, colon) else t, port ?: MacLink.DEFAULT_PORT)
     }
 
@@ -242,18 +251,20 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
         title(getString(R.string.mac_pick_title, MacLink.macName ?: MacLink.host ?: ""))
         // Unreleased (Mac apps in the launcher): an app started from the launcher shows here once its window is listed.
         store.choice?.let { c ->
-            val name = MacLink.apps.firstOrNull { it.bundle == c.bundle }?.name ?: c.bundle
+            val name = MacLink.apps.firstOrNull { it.bundle == c.bundle && (c.mac < 0 || it.mac == c.mac) }?.name ?: c.bundle
             text(getString(R.string.mac_waiting_for_app, name))
         }
         val taken = MacLink.takenExcept(slot)
         val free = MacLink.windows.filter { it.id !in taken }
         if (free.isEmpty()) text(getString(R.string.mac_no_windows))
-        for (w in free) button(w.label) {
-            store.choice = MacSlotChoice(w.bundle, w.title)
+        // Unreleased (two Macs at once): with two Macs connected, each window says which Mac it is on.
+        val many = MacLink.macs.count { it.connected } > 1
+        for (w in free) button(if (many) "${MacNames.short(w.macName)} · ${w.label}" else w.label) {
+            store.choice = MacSlotChoice(w.bundle, w.title, w.mac)
             showWindow(w)
         }
         button(getString(R.string.mac_other_mac)) {
-            MacLink.disconnectForNewMac()
+            adding = true
             render()
         }
     }

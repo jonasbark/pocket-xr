@@ -36,10 +36,10 @@ class MacSlotStore(context: Context, slot: Int) {
     private val file = java.io.File(context.filesDir, "mac_slot_$slot")
 
     var choice: MacSlotChoice?
-        get() = runCatching { file.readText() }.getOrNull()?.split('\n')?.takeIf { it.size >= 2 && it[0].isNotEmpty() }?.let { MacSlotChoice(it[0], it[1]) }
+        get() = runCatching { file.readText() }.getOrNull()?.split('\n')?.takeIf { it.size >= 2 && it[0].isNotEmpty() }?.let { MacSlotChoice(it[0], it[1], it.getOrNull(2)?.toIntOrNull() ?: -1) }
         set(value) {
             if (value == null) file.delete()
-            else runCatching { file.writeText("${value.bundle.replace('\n', ' ')}\n${value.title.replace('\n', ' ')}") }
+            else runCatching { file.writeText("${value.bundle.replace('\n', ' ')}\n${value.title.replace('\n', ' ')}\n${value.mac}") }
         }
 }
 

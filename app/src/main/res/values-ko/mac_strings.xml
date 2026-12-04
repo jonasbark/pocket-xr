@@ -12,6 +12,7 @@
     <string name="mac_pick_title">%1$s의 창</string>
     <string name="mac_no_windows">Mac에서 아직 공유하는 창이 없습니다. Mac에서 창을 열면 여기에 표시됩니다.</string>
     <string name="mac_other_mac">다른 Mac</string>
+    <string name="mac_forget">%1$s 삭제</string>
     <string name="mac_waiting_for_app">Mac에서 %1$s 실행 중… 창이 열리면 여기에 표시됩니다.</string>
     <string name="local_mac">Mac</string>
 </resources>

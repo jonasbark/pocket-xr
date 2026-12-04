@@ -12,6 +12,7 @@
     <string name="mac_pick_title">Ventanas en %1$s</string>
     <string name="mac_no_windows">El Mac aún no comparte ventanas. Abre una en el Mac y aparecerá aquí.</string>
     <string name="mac_other_mac">Otro Mac</string>
+    <string name="mac_forget">Olvidar %1$s</string>
     <string name="mac_waiting_for_app">Abriendo %1$s en el Mac… Su ventana aparecerá aquí en cuanto se abra.</string>
     <string name="local_mac">Mac</string>
 </resources>

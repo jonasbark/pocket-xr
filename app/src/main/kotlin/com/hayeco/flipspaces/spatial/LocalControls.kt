@@ -178,12 +178,14 @@ class LocalControls(context: Context, tag: String, back: () -> Unit) : FrameLayo
         val macFree = if (mac.connected) mac.windows.filter { it.id !in shownMac } else emptyList()
         val sig = state.panels.sortedBy { it.id }.joinToString { "${it.id}:${it.activityName}:${it.label}" } + "|${state.focusedPanelId}|" +
             macFree.joinToString { "${it.id}:${it.bundle}" } + "|" + mac.shown
-        if (sig == dockShown) return
-        dockShown = sig
+        val tags = com.hayeco.flipspaces.core.mac.MacTile.tags(mac)
+        if (sig + tags == dockShown) return
+        dockShown = sig + tags
         dock.removeAllViews()
         // In the order the windows opened, not the draw order, which a tap changes: an icon stays where it was.
         for (p in state.panels.sortedBy { it.id }) {
-            val fromMac = com.hayeco.flipspaces.mac.MacWindowSlots.slotOf(p.activityName) >= 0
+            val slot = com.hayeco.flipspaces.mac.MacWindowSlots.slotOf(p.activityName)
+            val fromMac = if (slot < 0) null else mac.shown[slot]?.let { tags[com.hayeco.flipspaces.core.mac.MacIds.macOf(it)] }.orEmpty()
             dock.addView(dockIcon(panelIcon(p), p.label, running = true, focused = p.id == state.focusedPanelId, mac = fromMac,
                 onLong = { v -> closeMenu(v, p.id) }) { SpaceSession.send(SpaceCommand.ShowWindow(p.id)) })
         }
@@ -191,7 +193,7 @@ class LocalControls(context: Context, tag: String, back: () -> Unit) : FrameLayo
             LinearLayout.LayoutParams(dp(1), dp(28)).apply { marginStart = dp(6); marginEnd = dp(6) })
         for (w in macFree) {
             val label = "${context.getString(R.string.mac_window_title)}: ${w.label}"
-            dock.addView(dockIcon(macIcon(w.bundle), label, running = false, focused = false, mac = true, onLong = null) {
+            dock.addView(dockIcon(macIcon(w.bundle), label, running = false, focused = false, mac = tags[w.mac].orEmpty(), onLong = null) {
                 SpaceSession.send(SpaceCommand.OpenMacWindow(w.id))
             })
         }
@@ -202,9 +204,10 @@ class LocalControls(context: Context, tag: String, back: () -> Unit) : FrameLayo
 
     /**
      * An icon with a dot under it while its window is open in the Space, a bright one for the focused window. A Mac
-     * window's [mac] icon has a laptop on its corner, so it is not taken for an Android app's.
+     * window's icon has a laptop on its corner, so it is not taken for an Android app's: [mac] is null for an app, else
+     * its Mac's short name ("Air", "Pro") while the phone knows two Macs, which then shows instead of the laptop.
      */
-    private fun dockIcon(icon: android.graphics.drawable.Drawable?, label: String, running: Boolean, focused: Boolean, mac: Boolean, onLong: ((View) -> Unit)?, onClick: () -> Unit): View {
+    private fun dockIcon(icon: android.graphics.drawable.Drawable?, label: String, running: Boolean, focused: Boolean, mac: String?, onLong: ((View) -> Unit)?, onClick: () -> Unit): View {
         val cell = FrameLayout(context)
         val img = android.widget.ImageView(context).apply {
             setImageDrawable(icon ?: context.getDrawable(R.drawable.ic_launcher_foreground))
@@ -212,8 +215,16 @@ class LocalControls(context: Context, tag: String, back: () -> Unit) : FrameLayo
             alpha = if (running) 1f else 0.75f
         }
         cell.addView(img, LayoutParams(dp(36), dp(36), Gravity.CENTER))
-        if (mac) cell.addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.ic_mac_badge) },
+        if (mac == "") cell.addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.ic_mac_badge) },
             LayoutParams(dp(18), dp(18), Gravity.BOTTOM or Gravity.END).apply { bottomMargin = dp(4); marginEnd = dp(3) })
+        else if (mac != null) cell.addView(TextView(context).apply {
+            text = mac
+            setTextColor(Color.WHITE)
+            textSize = 9f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setPadding(dp(4), 0, dp(4), 0)
+            background = GradientDrawable().apply { cornerRadius = dp(7).toFloat(); setColor(0xE0202024.toInt()); setStroke(dp(1), 0x80FFFFFF.toInt()) }
+        }, LayoutParams(-2, dp(14), Gravity.BOTTOM or Gravity.END).apply { bottomMargin = dp(5); marginEnd = dp(1) })
         if (running) cell.addView(View(context).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (focused) Color.WHITE else 0x80FFFFFF.toInt()) }
         }, LayoutParams(dp(if (focused) 6 else 4), dp(if (focused) 6 else 4), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(1) })

@@ -6,22 +6,31 @@ import android.media.MediaFormat
 import android.os.Handler
 import android.os.Looper
 import com.hayeco.flipspaces.Log
+import com.hayeco.flipspaces.core.mac.MacAppInfo
+import com.hayeco.flipspaces.core.mac.MacIds
+import com.hayeco.flipspaces.core.mac.MacInfo
+import com.hayeco.flipspaces.core.mac.MacShared
 import com.hayeco.flipspaces.core.mac.MacWindowInfo
 import org.json.JSONArray
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Unreleased (Mac windows): the one link to the Mac's WindowCast agent, shared by every Mac window in the `:mac`
- * process ([MacWindowSlots]); the agent sends all windows over one connection (WindowCast's PROTOCOL.md). It holds the
- * Mac's window list, hands each window's pictures to the Space window showing it ([claim]), and connects again after
- * Wi-Fi drops while any Mac window is open.
+ * Unreleased (Mac windows): the links to the Macs' WindowCast agents, shared by every Mac window in the `:mac`
+ * process ([MacWindowSlots]); each agent sends all its windows over one connection (WindowCast's PROTOCOL.md). It holds
+ * the Macs' window lists, hands each window's pictures to the Space window showing it ([claim]), and connects again
+ * after Wi-Fi drops while any Mac window is open.
+ *
+ * Unreleased (two Macs at once, Jonas: "ensure I can tell apart macbook air and macbook pro apps"): one [Peer] per Mac,
+ * each with its own connection. Window ids outside this file are phone ids ([MacIds]): the Mac's number and its
+ * agent's id in one, so two Macs' windows never mix up.
  */
-object MacLink : Connection.Listener {
+object MacLink {
     const val TAG = "FlipSpaces/Mac"
     const val DEFAULT_PORT = 7777
     private const val RETRY_MS = 2000L
     private const val PING_MS = 2000L
+    private const val MAX_MACS = 20
 
     enum class State { IDLE, CONNECTING, CONNECTED, DOWN }
 
@@ -34,27 +43,38 @@ object MacLink : Connection.Listener {
 
     private val main = Handler(Looper.getMainLooper())
     private var appContext: Context? = null
-    private var connection: Connection? = null
     private var users = 0
+    private var loaded = false
 
-    @Volatile var state = State.IDLE
-        private set
-    @Volatile var lastError: String? = null
-        private set
-    @Volatile var windows: List<MacWindowInfo> = emptyList()
-        private set
-    @Volatile var host: String? = null
-        private set
-    @Volatile var port: Int = DEFAULT_PORT
-        private set
+    /** The Macs the phone knows, by number. Main thread only for changes. */
+    private val peers = CopyOnWriteArrayList<Peer>()
 
-    /** Unreleased (Mac apps in the launcher): the apps installed on the Mac (APPS), asked for once a connection. */
-    @Volatile var apps: List<com.hayeco.flipspaces.core.mac.MacAppInfo> = emptyList()
-        private set
+    /** Whether any Mac is connected; else connecting, down, or idle (no Mac known, or no Mac window open). */
+    val state: State
+        get() = when {
+            peers.any { it.state == State.CONNECTED } -> State.CONNECTED
+            peers.any { it.state == State.CONNECTING } -> State.CONNECTING
+            peers.any { it.state == State.DOWN } -> State.DOWN
+            else -> State.IDLE
+        }
 
-    /** The Mac's name as its agent says it (AGENT_INFO), else the address. */
-    @Volatile var macName: String? = null
-        private set
+    /** Why the link to a Mac that is not connected ended, for the connect page. */
+    val lastError: String? get() = peers.firstOrNull { it.state != State.CONNECTED && it.lastError != null }?.lastError
+
+    /** The address of a Mac being connected to, for the connect page. */
+    val host: String? get() = (peers.firstOrNull { it.state == State.CONNECTING } ?: peers.firstOrNull())?.host
+
+    /** Every connected Mac's windows, by phone id ([MacIds]). */
+    val windows: List<MacWindowInfo> get() = peers.flatMap { it.windows }
+
+    /** Unreleased (Mac apps in the launcher): the apps installed on the connected Macs (APPS), asked for once a connection. */
+    val apps: List<MacAppInfo> get() = peers.flatMap { it.apps }
+
+    /** The connected Macs' names. */
+    val macName: String? get() = peers.filter { it.state == State.CONNECTED }.joinToString(", ") { it.name }.ifEmpty { null }
+
+    /** Every Mac the phone knows. */
+    val macs: List<MacInfo> get() = peers.map { MacInfo(it.index, it.name, it.state == State.CONNECTED) }
 
     /** Told on the main thread whenever the state or the window list changes. */
     val listeners = CopyOnWriteArrayList<() -> Unit>()
@@ -62,56 +82,42 @@ object MacLink : Connection.Listener {
     private val sinks = ConcurrentHashMap<Int, Sink>()
     private val claims = ConcurrentHashMap<Int, Int>()
 
-    /** A Mac window opened: the link starts, to the Mac last used. */
+    /** A Mac window opened: the links start, to every Mac known. */
     fun attach(context: Context) {
         appContext = context.applicationContext
         users++
-        if (connection == null) {
-            val prefs = prefs(context)
-            val saved = prefs.getString(KEY_HOST, null)
-            if (saved != null) connect(saved, prefs.getInt(KEY_PORT, DEFAULT_PORT))
-        }
+        load(context)
+        for (p in peers) if (p.connection == null) p.connect()
     }
 
-    /** A Mac window closed: the link ends with the last one. */
+    /** A Mac window closed: the links end with the last one. */
     fun detach() {
         users = (users - 1).coerceAtLeast(0)
-        if (users == 0) {
-            main.removeCallbacks(retry)
-            main.removeCallbacks(ping)
-            connection?.close()
-            connection = null
-            setState(State.IDLE)
-        }
+        if (users == 0) for (p in peers) p.close(State.IDLE)
     }
 
-    /** Connects to the agent at [host]:[port] and remembers it for next time. */
+    /** Connects to the agent at [host]:[port] and remembers it; a Mac known already connects again. */
     fun connect(host: String, port: Int) {
-        appContext?.let { prefs(it).edit().putString(KEY_HOST, host).putInt(KEY_PORT, port).apply() }
-        if (this.host != host || this.port != port) macName = null
-        this.host = host
-        this.port = port
-        main.removeCallbacks(retry)
-        connection?.close()
-        val caps = Connection.CAP_UDP or if (hevc) Connection.CAP_HEVC else 0
-        val c = Connection(this, caps)
-        connection = c
-        setState(State.CONNECTING)
-        Log.i(TAG, "connecting to the Mac at $host:$port (${if (hevc) "HEVC" else "H.264"}, UDP video)")
-        c.connect(host, port)
+        val p = peers.firstOrNull { it.host == host && it.port == port } ?: run {
+            val used = peers.map { it.index }.toSet()
+            val index = (0 until MAX_MACS).firstOrNull { it !in used } ?: run { Log.w(TAG, "too many Macs to add $host"); return }
+            Peer(index, host, port, "").also { peers += it }
+        }
+        save()
+        if (p.state == State.CONNECTED || p.state == State.CONNECTING) return
+        p.connect()
     }
 
-    /** "Another Mac": the link ends and the Mac is forgotten, so the connect page shows. */
-    fun disconnectForNewMac() {
-        appContext?.let { prefs(it).edit().remove(KEY_HOST).remove(KEY_PORT).apply() }
-        main.removeCallbacks(retry)
-        main.removeCallbacks(ping)
-        connection?.close()
-        connection = null
-        host = null
-        macName = null
-        windows = emptyList()
-        setState(State.IDLE)
+    /** "Forget this Mac": its link ends, its windows go, and it is not connected again. */
+    fun forget(mac: Int) {
+        val p = peers.firstOrNull { it.index == mac } ?: return
+        Log.i(TAG, "forgetting the Mac ${p.name}")
+        p.close(State.IDLE)
+        peers.remove(p)
+        claims.entries.removeIf { MacIds.macOf(it.value) == mac }
+        sinks.keys.removeIf { MacIds.macOf(it) == mac }
+        save()
+        changed()
     }
 
     /** The Mac windows other Space windows show, by slot: a slot never takes one of these. */
@@ -119,7 +125,7 @@ object MacLink : Connection.Listener {
 
     /** [slot] shows Mac window [id]; its pictures go to [sink]. */
     fun claim(slot: Int, id: Int, sink: Sink) {
-        claims.put(slot, id)?.takeIf { it != id }?.let { old -> sinks.remove(old); connection?.unsubscribe(old) }
+        claims.put(slot, id)?.takeIf { it != id }?.let { old -> sinks.remove(old); on(old) { c, a -> c.unsubscribe(a) } }
         sinks[id] = sink
         publish()
     }
@@ -128,77 +134,159 @@ object MacLink : Connection.Listener {
     fun release(slot: Int) {
         val id = claims.remove(slot) ?: return
         sinks.remove(id)
-        connection?.unsubscribe(id)
+        on(id) { c, a -> c.unsubscribe(a) }
         publish()
     }
 
-    fun subscribe(id: Int, boxW: Int, boxH: Int) { connection?.subscribe(id, boxW, boxH) }
-    fun viewport(id: Int, boxW: Int, boxH: Int) { connection?.viewport(id, boxW, boxH) }
-    fun keyframe(id: Int) { connection?.keyframe(id) }
-    fun refresh(id: Int) { connection?.refresh(id) }
-    fun pause(id: Int, paused: Boolean) { connection?.pause(id, paused) }
-    fun mouse(id: Int, action: Int, x: Float, y: Float, dx: Float = 0f, dy: Float = 0f) { connection?.mouse(id, action, x, y, dx, dy) }
-    fun text(id: Int, s: String) { connection?.text(id, s) }
-    fun key(id: Int, macKey: Int, modifiers: Int) { connection?.key(id, macKey, modifiers) }
-    fun resize(id: Int, wPt: Float, hPt: Float) { connection?.resize(id, wPt, hPt) }
-    fun closeWindow(id: Int) { connection?.closeWindow(id) }
+    /** Runs [f] with window [id]'s Mac's connection and the agent's id for it. */
+    private inline fun on(id: Int, f: (Connection, Int) -> Unit) {
+        val mac = MacIds.macOf(id)
+        peers.firstOrNull { it.index == mac }?.connection?.let { f(it, MacIds.agentId(id)) }
+    }
 
-    /** Unreleased (Mac apps in the launcher): starts a Mac app; its window then comes in the Mac's window list. */
-    fun launch(bundle: String) {
-        val c = connection
-        if (c == null || state != State.CONNECTED) { Log.i(TAG, "launch $bundle: the Mac is not connected"); return }
-        Log.i(TAG, "launch $bundle on the Mac")
+    fun subscribe(id: Int, boxW: Int, boxH: Int) = on(id) { c, a -> c.subscribe(a, boxW, boxH) }
+    fun viewport(id: Int, boxW: Int, boxH: Int) = on(id) { c, a -> c.viewport(a, boxW, boxH) }
+    fun keyframe(id: Int) = on(id) { c, a -> c.keyframe(a) }
+    fun refresh(id: Int) = on(id) { c, a -> c.refresh(a) }
+    fun pause(id: Int, paused: Boolean) = on(id) { c, a -> c.pause(a, paused) }
+    fun mouse(id: Int, action: Int, x: Float, y: Float, dx: Float = 0f, dy: Float = 0f) = on(id) { c, a -> c.mouse(a, action, x, y, dx, dy) }
+    fun text(id: Int, s: String) = on(id) { c, a -> c.text(a, s) }
+    fun key(id: Int, macKey: Int, modifiers: Int) = on(id) { c, a -> c.key(a, macKey, modifiers) }
+    fun resize(id: Int, wPt: Float, hPt: Float) = on(id) { c, a -> c.resize(a, wPt, hPt) }
+    fun closeWindow(id: Int) = on(id) { c, a -> c.closeWindow(a) }
+
+    /** Unreleased (Mac apps in the launcher): starts a Mac app on Mac [mac]; its window then comes in that Mac's list. */
+    fun launch(mac: Int, bundle: String) {
+        val p = peers.firstOrNull { it.index == mac }
+        val c = p?.connection
+        if (p == null || c == null || p.state != State.CONNECTED) { Log.i(TAG, "launch $bundle: Mac $mac is not connected"); return }
+        Log.i(TAG, "launch $bundle on ${p.name}")
         c.launch(bundle)
     }
 
-    // Connection.Listener, on the reader thread.
+    /** One Mac: its connection, and what its agent said. Its window ids are phone ids ([MacIds]). */
+    private class Peer(val index: Int, val host: String, val port: Int, savedName: String) : Connection.Listener {
+        var connection: Connection? = null
+        @Volatile var state = State.IDLE
+        @Volatile var lastError: String? = null
+        @Volatile var windows: List<MacWindowInfo> = emptyList()
+        @Volatile var apps: List<MacAppInfo> = emptyList()
+        /** The Mac's name as its agent says it (AGENT_INFO), kept for while it is away; else the address. */
+        @Volatile var agentName: String = savedName
+        val name: String get() = agentName.ifEmpty { host }
 
-    override fun onConnected(c: Connection) {
-        if (c !== connection) return
-        lastError = null
-        Log.i(TAG, "connected to the Mac at $host:$port")
-        c.list()
-        c.listApps()
-        main.post { setState(State.CONNECTED); main.removeCallbacks(ping); main.postDelayed(ping, PING_MS) }
-    }
+        fun connect() {
+            main.removeCallbacks(retry)
+            connection?.close()
+            val caps = Connection.CAP_UDP or if (hevc) Connection.CAP_HEVC else 0
+            val c = Connection(this, caps)
+            connection = c
+            become(State.CONNECTING)
+            Log.i(TAG, "connecting to the Mac at $host:$port (${if (hevc) "HEVC" else "H.264"}, UDP video)")
+            c.connect(host, port)
+        }
 
-    override fun onDisconnected(c: Connection, reason: String) {
-        if (c !== connection) return
-        Log.i(TAG, "the Mac's link ended: $reason${if (c.closedByUser()) "" else "; trying again in ${RETRY_MS / 1000} s"}")
-        lastError = reason
-        main.post {
-            if (c !== connection) return@post
+        fun close(to: State) {
+            main.removeCallbacks(retry)
+            main.removeCallbacks(ping)
+            connection?.close()
+            connection = null
             windows = emptyList()
             apps = emptyList()
-            setState(if (c.closedByUser()) State.IDLE else State.DOWN)
-            if (!c.closedByUser() && users > 0) main.postDelayed(retry, RETRY_MS)
+            become(to)
         }
-    }
 
-    override fun onWindows(c: Connection, json: String) {
-        val list = runCatching {
-            val arr = JSONArray(json)
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                saveIcon(o.optString("bundle"), o.optString("icon"))
-                MacWindowInfo(o.getInt("id"), o.optString("app"), o.optString("bundle"), o.optString("title"), o.optDouble("w", 1200.0).toFloat(), o.optDouble("h", 800.0).toFloat())
+        private fun become(s: State) {
+            state = s
+            changed()
+        }
+
+        override fun onConnected(c: Connection) {
+            if (c !== connection) return
+            lastError = null
+            Log.i(TAG, "connected to the Mac at $host:$port")
+            c.list()
+            c.listApps()
+            main.post { become(State.CONNECTED); main.removeCallbacks(ping); main.postDelayed(ping, PING_MS) }
+        }
+
+        override fun onDisconnected(c: Connection, reason: String) {
+            if (c !== connection) return
+            Log.i(TAG, "the link to $name ended: $reason${if (c.closedByUser()) "" else "; trying again in ${RETRY_MS / 1000} s"}")
+            lastError = reason
+            main.post {
+                if (c !== connection) return@post
+                windows = emptyList()
+                apps = emptyList()
+                become(if (c.closedByUser()) State.IDLE else State.DOWN)
+                if (!c.closedByUser() && users > 0) main.postDelayed(retry, RETRY_MS)
             }
-        }.getOrElse { Log.w(TAG, "the Mac's window list could not be read: ${it.message}"); return }
-        Log.i(TAG, "the Mac shares ${list.size} windows")
-        main.post { windows = list; changed() }
-    }
+        }
 
-    override fun onApps(c: Connection, json: String) {
-        val list = runCatching {
-            val arr = JSONArray(json)
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                saveIcon(o.optString("bundle"), o.optString("icon"))
-                com.hayeco.flipspaces.core.mac.MacAppInfo(o.optString("bundle"), o.optString("name"))
-            }.filter { it.bundle.isNotEmpty() && it.name.isNotEmpty() }
-        }.getOrElse { Log.w(TAG, "the Mac's app list could not be read: ${it.message}"); return }
-        Log.i(TAG, "the Mac has ${list.size} apps")
-        main.post { apps = list; changed() }
+        override fun onWindows(c: Connection, json: String) {
+            val list = runCatching {
+                val arr = JSONArray(json)
+                (0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    saveIcon(o.optString("bundle"), o.optString("icon"))
+                    MacWindowInfo(MacIds.phoneId(index, o.getInt("id")), o.optString("app"), o.optString("bundle"), o.optString("title"),
+                        o.optDouble("w", 1200.0).toFloat(), o.optDouble("h", 800.0).toFloat(), index, name)
+                }
+            }.getOrElse { Log.w(TAG, "the window list of $name could not be read: ${it.message}"); return }
+            Log.i(TAG, "$name shares ${list.size} windows")
+            main.post { if (c === connection) { windows = list; changed() } }
+        }
+
+        override fun onApps(c: Connection, json: String) {
+            val list = runCatching {
+                val arr = JSONArray(json)
+                (0 until arr.length()).map { i ->
+                    val o = arr.getJSONObject(i)
+                    saveIcon(o.optString("bundle"), o.optString("icon"))
+                    MacAppInfo(o.optString("bundle"), o.optString("name"), index)
+                }.filter { it.bundle.isNotEmpty() && it.name.isNotEmpty() }
+            }.getOrElse { Log.w(TAG, "the app list of $name could not be read: ${it.message}"); return }
+            Log.i(TAG, "$name has ${list.size} apps")
+            main.post { if (c === connection) { apps = list; changed() } }
+        }
+
+        override fun onConfig(c: Connection, id: Int, pixelW: Int, pixelH: Int, pointW: Float, pointH: Float, codec: Int) {
+            sinks[MacIds.phoneId(index, id)]?.onConfig(pixelW, pixelH, pointW, pointH, codec)
+        }
+
+        override fun onFrame(c: Connection, id: Int, keyframe: Boolean, ptsUs: Long, data: ByteArray, offset: Int, length: Int) {
+            sinks[MacIds.phoneId(index, id)]?.onFrame(keyframe, ptsUs, data, offset, length)
+        }
+
+        override fun onClosed(c: Connection, id: Int) {
+            Log.i(TAG, "window $id of $name closed")
+            sinks.remove(MacIds.phoneId(index, id))?.onClosed()
+        }
+
+        override fun onAgentInfo(c: Connection, json: String) {
+            val got = runCatching { org.json.JSONObject(json).optString("host") }.getOrNull()?.takeIf { it.isNotBlank() } ?: return
+            main.post {
+                if (got == agentName) return@post
+                agentName = got
+                windows = windows.map { it.copy(macName = got) }
+                save()
+                changed()
+            }
+        }
+
+        override fun initialProfile(c: Connection): IntArray =
+            intArrayOf(if (Connection.looksLikeTailscale(host)) Connection.NET_REMOTE_WIFI else Connection.NET_LAN, 0)
+
+        private val retry = Runnable { if (users > 0 && peers.contains(this)) connect() }
+
+        private val ping = object : Runnable {
+            override fun run() {
+                val c = connection ?: return
+                if (!c.isOpen()) return
+                c.ping()
+                main.postDelayed(this, PING_MS)
+            }
+        }
     }
 
     /** The Mac app's icon (a 64 px PNG, sent once a connection per app), kept for the launcher's tiles. */
@@ -213,61 +301,49 @@ object MacLink : Connection.Listener {
         }
     }
 
-    override fun onConfig(c: Connection, id: Int, pixelW: Int, pixelH: Int, pointW: Float, pointH: Float, codec: Int) {
-        sinks[id]?.onConfig(pixelW, pixelH, pointW, pointH, codec)
-    }
-
-    override fun onFrame(c: Connection, id: Int, keyframe: Boolean, ptsUs: Long, data: ByteArray, offset: Int, length: Int) {
-        sinks[id]?.onFrame(keyframe, ptsUs, data, offset, length)
-    }
-
-    override fun onClosed(c: Connection, id: Int) {
-        Log.i(TAG, "Mac window $id closed")
-        sinks.remove(id)?.onClosed()
-    }
-
-    override fun onAgentInfo(c: Connection, json: String) {
-        val name = runCatching { org.json.JSONObject(json).optString("host") }.getOrNull()?.takeIf { it.isNotBlank() }
-        main.post { macName = name; changed() }
-    }
-
-    override fun initialProfile(c: Connection): IntArray =
-        intArrayOf(if (Connection.looksLikeTailscale(host ?: "")) Connection.NET_REMOTE_WIFI else Connection.NET_LAN, 0)
-
-    private val retry = Runnable { host?.let { if (users > 0) connect(it, port) } }
-
-    private val ping = object : Runnable {
-        override fun run() {
-            val c = connection ?: return
-            if (!c.isOpen()) return
-            c.ping()
-            main.postDelayed(this, PING_MS)
-        }
-    }
-
-    private fun setState(s: State) {
-        state = s
-        changed()
-    }
-
     private fun changed() {
         listeners.forEach { it() }
         publish()
     }
 
     /**
-     * What the Space shows as launcher tiles: the Mac's windows while it is connected, and which slot shows which
+     * What the Space shows as launcher tiles: the Macs' windows and apps while connected, and which slot shows which
      * ([com.hayeco.flipspaces.core.mac.MacShared]). Written whole and renamed into place, so the Space never reads half.
      */
     private fun publish() {
         val ctx = appContext ?: return
-        val shared = com.hayeco.flipspaces.core.mac.MacShared(state == State.CONNECTED, macName ?: host ?: "", windows, HashMap(claims), apps)
+        val shared = MacShared(state == State.CONNECTED, macName ?: host ?: "", windows, HashMap(claims), apps, macs)
         runCatching {
             val file = MacSharedFiles.state(ctx)
             val tmp = java.io.File(file.parentFile, file.name + ".tmp")
             tmp.writeText(shared.encode())
             tmp.renameTo(file)
         }
+    }
+
+    /** The Macs known, from the preferences; the one Mac an older version kept becomes Mac 0. */
+    private fun load(context: Context) {
+        if (loaded) return
+        loaded = true
+        val prefs = prefs(context)
+        val lines = prefs.getString(KEY_MACS, null)
+        if (lines != null) {
+            for (line in lines.split('\n')) {
+                val f = line.split('\t')
+                val index = f.getOrNull(0)?.toIntOrNull() ?: continue
+                val host = f.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: continue
+                if (peers.none { it.index == index }) peers += Peer(index, host, f.getOrNull(2)?.toIntOrNull() ?: DEFAULT_PORT, f.getOrNull(3).orEmpty())
+            }
+        } else prefs.getString(KEY_HOST, null)?.let { host ->
+            peers += Peer(0, host, prefs.getInt(KEY_PORT, DEFAULT_PORT), "")
+            save()
+        }
+    }
+
+    private fun save() {
+        val ctx = appContext ?: return
+        val text = peers.joinToString("\n") { "${it.index}\t${it.host}\t${it.port}\t${it.agentName.replace('\t', ' ').replace('\n', ' ')}" }
+        prefs(ctx).edit().putString(KEY_MACS, text).remove(KEY_HOST).remove(KEY_PORT).apply()
     }
 
     private val hevc: Boolean by lazy {
@@ -279,4 +355,5 @@ object MacLink : Connection.Listener {
     private fun prefs(context: Context) = context.getSharedPreferences("mac_link", Context.MODE_PRIVATE)
     private const val KEY_HOST = "host"
     private const val KEY_PORT = "port"
+    private const val KEY_MACS = "macs"
 }

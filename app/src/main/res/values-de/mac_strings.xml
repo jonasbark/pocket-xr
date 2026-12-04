@@ -12,6 +12,7 @@
     <string name="mac_pick_title">Fenster auf %1$s</string>
     <string name="mac_no_windows">Der Mac teilt noch keine Fenster. Öffne eines auf dem Mac, dann erscheint es hier.</string>
     <string name="mac_other_mac">Anderer Mac</string>
+    <string name="mac_forget">%1$s vergessen</string>
     <string name="mac_waiting_for_app">%1$s startet auf dem Mac … Sein Fenster erscheint hier, sobald es sich öffnet.</string>
     <string name="local_mac">Mac</string>
 </resources>

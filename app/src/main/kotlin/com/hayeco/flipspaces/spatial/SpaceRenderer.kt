@@ -162,6 +162,8 @@ private class PanelGl(var panel: SpacePanel, private val frames: PanelDrain, bro
 
     /** 0.5.20: the window's floating round buttons (no title bar): Back, Reset and Close ([WindowControls]). */
     val back = IconTexture()
+    /** Unreleased (the source chip): a Mac window's laptop and Mac name, right of Back; made when first shown. */
+    var source: CanvasTexture? = null
     val banner = LabelTexture(1024, 160)
 
     /** PC screens: the stats overlay's line ([com.hayeco.flipspaces.pcscreen.PcScreenDecoder.onStats]), read once a second. */
@@ -369,6 +371,7 @@ private class PanelGl(var panel: SpacePanel, private val frames: PanelDrain, bro
         frames.remove(src)
         placeholder.release()
         back.release()
+        source?.release()
         banner.release()
         statsTex.release()
         tipTex.release()
@@ -4423,6 +4426,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 SpaceCommand.OpenMac -> openMac("the bar's Mac button")
                 is SpaceCommand.MacWindows -> {
                     macShared = c.shared
+                    launcherGl.macTags = com.hayeco.flipspaces.core.mac.MacTile.tags(c.shared)
                     val tiles = com.hayeco.flipspaces.core.mac.MacTile.tiles(c.shared, context.packageName)
                     if (tiles != xr.macTiles) {
                         xr.macTiles = tiles
@@ -4579,6 +4583,53 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private var macAppTiles: List<AppEntry> = emptyList()
 
     /**
+     * Unreleased (Jonas: "show the remote icon next to the back icon on top of the window, to distinguish where the
+     * window is from / also ensure I can tell apart macbook air and macbook pro apps"): the short name of the Mac a Mac
+     * window's slot shows ("Pro", "Air"), "Mac" while it shows none yet; null for any other window.
+     */
+    private fun macSource(panel: SpacePanel): String? {
+        val slot = com.hayeco.flipspaces.mac.MacWindowSlots.slotOf(panel.activityName)
+        if (slot < 0) return null
+        val id = macShared.shown[slot] ?: return "Mac"
+        val name = macShared.windows.firstOrNull { it.id == id }?.macName?.takeIf { it.isNotEmpty() }
+            ?: macShared.mac(com.hayeco.flipspaces.core.mac.MacIds.macOf(id))?.name
+        return name?.let { com.hayeco.flipspaces.core.mac.MacNames.short(it) } ?: "Mac"
+    }
+
+    /** The source chip ([WindowControls.sourceChip]): on glass with the rim like Back's capsule, the laptop and [tag] on it. */
+    private fun drawSourceChip(p: PanelGl, panel: SpacePanel, l: WindowControls.Layout, tag: String, viewProj: Mat4, a: Float, arcW: Float, rimM: Float) {
+        val chip = WindowControls.sourceChip(panel, l, tag.length) ?: return
+        val pad = WindowControls.CAPSULE_PAD_SHARE * l.heightM
+        val padU = pad / arcW
+        val padV = pad / panel.heightM.coerceAtLeast(1e-4f)
+        colorOn(
+            lift(PanelCurve.rect(panel, chip[0] - padU, chip[1] - padV, chip[2] + padU, chip[3] + padV), Look.DEPTH_CONTROLS), viewProj, look(Look.GLASS, a),
+            Rounding(l.heightM / 2f + pad, (chip[2] - chip[0]) * arcW + 2f * pad, l.heightM + 2f * pad, Look.alpha(Look.RIM, a), rimM),
+        )
+        val hPx = 96
+        val wPx = Math.round(hPx * WindowControls.sourceChipShare(tag.length))
+        val tex = p.source?.takeIf { it.width == wPx } ?: CanvasTexture(wPx, hPx).also { p.source?.release(); p.source = it }
+        tex.draw(tag) { c ->
+            c.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.SRC)
+            val glyph = (hPx * 0.72f).toInt()
+            context.getDrawable(R.drawable.ic_mac)?.let { d ->
+                d.setTint(Look.INK)
+                val top = (hPx - glyph) / 2
+                d.setBounds(Math.round(hPx * 0.18f), top, Math.round(hPx * 0.18f) + glyph, top + glyph)
+                d.draw(c)
+            }
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = Look.INK
+                textSize = hPx * 0.5f
+                typeface = com.hayeco.flipspaces.ui.LookType.medium
+            }
+            val fm = paint.fontMetrics
+            c.drawText(tag, hPx * 1.05f, hPx / 2f - (fm.ascent + fm.descent) / 2f, paint)
+        }
+        drawOn(lift(PanelCurve.rect(panel, chip[0], chip[1], chip[2], chip[3]), Look.DEPTH_CONTROLS), viewProj, tex.id, a)
+    }
+
+    /**
      * Unreleased (Mac apps in the launcher, Jonas: "I should be able to launch apps on the connected macbooks"): the Mac
      * starts the app, and a free Mac window slot opens set to it ([com.hayeco.flipspaces.mac.MacSlotStore]), so it shows
      * the app's window as soon as the Mac lists it: an app with a window no Space window shows yet shows that one.
@@ -4586,13 +4637,14 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private fun openMacApp(tile: AppEntry, at: Pair<Float, Float>) {
         val slots = com.hayeco.flipspaces.mac.MacWindowSlots
         val bundle = com.hayeco.flipspaces.core.mac.MacAppTile.bundleOf(tile)
-        com.hayeco.flipspaces.mac.MacLinkService.launch(context, bundle)
+        val mac = com.hayeco.flipspaces.core.mac.MacAppTile.macOf(tile)
+        com.hayeco.flipspaces.mac.MacLinkService.launch(context, mac, bundle)
         val open = layout.panels.map { it.activityName }.toSet()
         val free = (0 until slots.COUNT).firstOrNull { slots.activity(it) !in open }
         if (free == null) {
             Log.i(tag, "launcher: Mac app ${tile.label} started; all ${slots.COUNT} Mac windows are open, so none shows it")
         } else {
-            com.hayeco.flipspaces.mac.MacSlotStore(context, free).choice = com.hayeco.flipspaces.core.mac.MacSlotChoice(bundle, "")
+            com.hayeco.flipspaces.mac.MacSlotStore(context, free).choice = com.hayeco.flipspaces.core.mac.MacSlotChoice(bundle, "", mac)
             Log.i(tag, "launcher: Mac app ${tile.label} started; its window opens in Mac window ${free + 1}")
             addApp(AppEntry(tile.label, context.packageName, slots.activity(free)), inFrontOfGaze = true, at = at)
         }
@@ -4623,7 +4675,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 Log.i(tag, "launcher: Mac window tile ${tile.label}: ${if (w == null) "the Mac no longer shares it" else "all ${slots.COUNT} Mac windows are open"}")
                 if (free == null) addApp(entry(0), inFrontOfGaze = true, at = at)
             } else {
-                com.hayeco.flipspaces.mac.MacSlotStore(context, free).choice = com.hayeco.flipspaces.core.mac.MacSlotChoice(w.bundle, w.title)
+                com.hayeco.flipspaces.mac.MacSlotStore(context, free).choice = com.hayeco.flipspaces.core.mac.MacSlotChoice(w.bundle, w.title, w.mac)
                 Log.i(tag, "launcher: Mac window tile ${tile.label}: opens in Mac window ${free + 1}")
                 addApp(entry(free), inFrontOfGaze = true, at = at)
             }
@@ -5154,6 +5206,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 drawOn(r, viewProj, tex.id, a)
             }
             button(WindowControls.Control.BACK, p.back, IconTexture.Icon.BACK)
+            macSource(panel)?.let { tag -> drawSourceChip(p, panel, l, tag, viewProj, a, arcW, rimM) }
             if (panel.isApp) button(WindowControls.Control.SWITCH_APP, p.switchApp, IconTexture.Icon.SWITCH)
             button(WindowControls.Control.REFRESH, p.refresh, IconTexture.Icon.REFRESH)
             button(WindowControls.Control.RESET, p.reset, IconTexture.Icon.RESET)

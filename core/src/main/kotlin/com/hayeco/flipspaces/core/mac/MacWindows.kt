@@ -8,7 +8,11 @@ import kotlin.math.min
  * Unreleased (Mac windows: a Mac's own windows in the Space, from the WindowCast agent on the Mac): one window the agent
  * shares ([id] is the agent's, valid for its run; [bundle] and [title] find it again after a reconnect).
  */
-data class MacWindowInfo(val id: Int, val app: String, val bundle: String, val title: String, val widthPt: Float, val heightPt: Float) {
+data class MacWindowInfo(
+    val id: Int, val app: String, val bundle: String, val title: String, val widthPt: Float, val heightPt: Float,
+    /** Unreleased (two Macs at once): which Mac it is on ([MacIds]) and that Mac's name. */
+    val mac: Int = 0, val macName: String = "",
+) {
     /**
      * Its name in lists and on its Space window: the app, then the title when there is one and it says more than the
      * app's name (App Store's window is titled "App Store" with a no-break space).
@@ -18,11 +22,47 @@ data class MacWindowInfo(val id: Int, val app: String, val bundle: String, val t
     private fun plain(s: String) = s.split(Regex("[\\s\u00A0\u202F]+")).filter { it.isNotEmpty() }.joinToString(" ")
 }
 
-/** Unreleased (Mac apps in the launcher, Jonas: "I should be able to launch apps on the connected macbooks"): an app installed on the Mac. */
-data class MacAppInfo(val bundle: String, val name: String)
+/** Unreleased (Mac apps in the launcher, Jonas: "I should be able to launch apps on the connected macbooks"): an app installed on Mac [mac]. */
+data class MacAppInfo(val bundle: String, val name: String, val mac: Int = 0)
 
-/** What a Mac window slot remembers of its window, so it opens the same one next time. */
-data class MacSlotChoice(val bundle: String, val title: String)
+/** Unreleased (two Macs at once): a Mac the phone knows, by its number ([MacIds]), name, and whether it is connected now. */
+data class MacInfo(val index: Int, val name: String, val connected: Boolean) {
+    val tag: String get() = MacNames.short(name)
+}
+
+/**
+ * Unreleased (two Macs at once, Jonas: "ensure I can tell apart macbook air and macbook pro apps"): each agent numbers its
+ * own windows, so two Macs can both have a window 23011. On the phone a Mac window's id carries its Mac's number too:
+ * the Mac's number times [SPAN], plus the agent's id. Everything keyed by a window id (slots, tiles, the bar) then tells
+ * the Macs' windows apart without knowing about Macs.
+ */
+object MacIds {
+    const val SPAN = 100_000_000
+
+    fun phoneId(mac: Int, agentId: Int): Int = mac * SPAN + agentId
+    fun macOf(phoneId: Int): Int = phoneId / SPAN
+    fun agentId(phoneId: Int): Int = phoneId % SPAN
+}
+
+object MacNames {
+    /**
+     * A Mac's short name for badges and a window's top row: the model word that tells two of one person's Macs apart
+     * ("MacBook Pro von Jonas" is "Pro", "MacBook Air" "Air", "Mac mini" "mini"), else its first word, cut to 8 letters.
+     */
+    fun short(name: String): String {
+        val words = name.split(Regex("[\\s\u00A0]+")).filter { it.isNotEmpty() }
+        val model = words.firstOrNull { w -> MODELS.any { it.equals(w, ignoreCase = true) } }
+        return (model ?: words.firstOrNull() ?: "Mac").take(8)
+    }
+
+    private val MODELS = listOf("Pro", "Air", "mini", "Studio", "iMac", "Neo")
+}
+
+/**
+ * What a Mac window slot remembers of its window, so it opens the same one next time. Unreleased (two Macs at once):
+ * [mac] is the Mac it is on ([MacIds]), -1 for any (a choice an older version kept).
+ */
+data class MacSlotChoice(val bundle: String, val title: String, val mac: Int = -1)
 
 object MacWindowMatch {
     /**
@@ -32,7 +72,7 @@ object MacWindowMatch {
      */
     fun find(choice: MacSlotChoice?, windows: List<MacWindowInfo>, taken: Set<Int>): MacWindowInfo? {
         if (choice == null) return null
-        val free = windows.filter { it.id !in taken && it.bundle == choice.bundle }
+        val free = windows.filter { it.id !in taken && it.bundle == choice.bundle && (choice.mac < 0 || it.mac == choice.mac) }
         return free.firstOrNull { it.title == choice.title } ?: free.firstOrNull()
     }
 }
@@ -141,23 +181,31 @@ class MacTouch(private val slopPx: Float) {
  * One line per fact, tab-separated, so a title's own characters cannot break it.
  */
 data class MacShared(
+    /** Whether any Mac is connected. */
     val connected: Boolean,
+    /** The connected Macs' names, for logs and the Mac view's search card. */
     val macName: String,
     val windows: List<MacWindowInfo>,
     /** Slot (0 to 7) to the id of the Mac window it shows. */
     val shown: Map<Int, Int>,
-    /** Unreleased (Mac apps in the launcher): the apps installed on the Mac, which the launcher can start. */
+    /** Unreleased (Mac apps in the launcher): the apps installed on the Macs, which the launcher can start. */
     val apps: List<MacAppInfo> = emptyList(),
+    /** Unreleased (two Macs at once): every Mac the phone knows. */
+    val macs: List<MacInfo> = emptyList(),
 ) {
+    fun mac(index: Int): MacInfo? = macs.firstOrNull { it.index == index }
+
     fun encode(): String = buildString {
         append("C\t").append(if (connected) 1 else 0).append('\n')
         append("M\t").append(clean(macName)).append('\n')
         for (w in windows) {
             append("W\t").append(w.id).append('\t').append(clean(w.bundle)).append('\t').append(clean(w.app)).append('\t')
-                .append(clean(w.title)).append('\t').append(w.widthPt).append('\t').append(w.heightPt).append('\n')
+                .append(clean(w.title)).append('\t').append(w.widthPt).append('\t').append(w.heightPt).append('\t').append(w.mac)
+                .append('\t').append(clean(w.macName)).append('\n')
         }
         for ((slot, id) in shown) append("S\t").append(slot).append('\t').append(id).append('\n')
-        for (a in apps) append("A\t").append(clean(a.bundle)).append('\t').append(clean(a.name)).append('\n')
+        for (a in apps) append("A\t").append(clean(a.bundle)).append('\t').append(clean(a.name)).append('\t').append(a.mac).append('\n')
+        for (m in macs) append("D\t").append(m.index).append('\t').append(clean(m.name)).append('\t').append(if (m.connected) 1 else 0).append('\n')
     }
 
     companion object {
@@ -169,19 +217,22 @@ data class MacShared(
             val windows = ArrayList<MacWindowInfo>()
             val shown = HashMap<Int, Int>()
             val apps = ArrayList<MacAppInfo>()
+            val macs = ArrayList<MacInfo>()
             for (line in text.lineSequence()) {
                 val f = line.split('\t')
                 when (f[0]) {
                     "C" -> connected = f.getOrNull(1) == "1"
                     "M" -> name = f.getOrNull(1).orEmpty()
                     "W" -> if (f.size >= 7) f[1].toIntOrNull()?.let { id ->
-                        windows += MacWindowInfo(id, f[3], f[2], f[4], f[5].toFloatOrNull() ?: 1200f, f[6].toFloatOrNull() ?: 800f)
+                        windows += MacWindowInfo(id, f[3], f[2], f[4], f[5].toFloatOrNull() ?: 1200f, f[6].toFloatOrNull() ?: 800f,
+                            f.getOrNull(7)?.toIntOrNull() ?: MacIds.macOf(id), f.getOrNull(8).orEmpty())
                     }
                     "S" -> { val s = f.getOrNull(1)?.toIntOrNull(); val id = f.getOrNull(2)?.toIntOrNull(); if (s != null && id != null) shown[s] = id }
-                    "A" -> if (f.size >= 3 && f[1].isNotEmpty()) apps += MacAppInfo(f[1], f[2])
+                    "A" -> if (f.size >= 3 && f[1].isNotEmpty()) apps += MacAppInfo(f[1], f[2], f.getOrNull(3)?.toIntOrNull() ?: 0)
+                    "D" -> f.getOrNull(1)?.toIntOrNull()?.let { macs += MacInfo(it, f.getOrNull(2).orEmpty(), f.getOrNull(3) == "1") }
                 }
             }
-            return MacShared(connected, name, windows, shown, apps)
+            return MacShared(connected, name, windows, shown, apps, macs)
         }
 
         private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
@@ -216,6 +267,23 @@ object MacTile {
     fun bundleOf(app: com.hayeco.flipspaces.core.AppEntry): String =
         app.activityName.removePrefix(PREFIX).substringAfter(':', "")
 
+    /** Unreleased (two Macs at once): which Mac the tile's window is on ([MacIds]). */
+    fun macOf(app: com.hayeco.flipspaces.core.AppEntry): Int = idOf(app)?.let(MacIds::macOf) ?: 0
+
+    /**
+     * Unreleased (two Macs at once): the Mac a window's or an app's tile comes from ([MacAppTile]), or null for a phone
+     * app's tile.
+     */
+    fun macOfAny(app: com.hayeco.flipspaces.core.AppEntry): Int? = when {
+        isTile(app) -> macOf(app)
+        MacAppTile.isTile(app) -> MacAppTile.macOf(app)
+        else -> null
+    }
+
+    /** Unreleased (two Macs at once): each Mac's short name for tiles and windows, while the phone knows two or more. */
+    fun tags(shared: MacShared): Map<Int, String> =
+        if (shared.macs.size < 2) emptyMap() else shared.macs.associate { it.index to it.tag }
+
     /** A bundle id as a file name for its icon (letters, digits, dots, dashes and underscores). */
     fun iconFileName(bundle: String): String = bundle.map { if (it.isLetterOrDigit() || it in ".-_") it else '_' }.joinToString("") + ".png"
 }
@@ -228,13 +296,18 @@ object MacTile {
 object MacAppTile {
     private const val PREFIX = "mac-app:"
 
-    /** The tiles for [shared]: none while the Mac is not connected. */
-    fun tiles(shared: MacShared, ownPackage: String): List<com.hayeco.flipspaces.core.AppEntry> =
-        if (!shared.connected) emptyList()
-        else shared.apps.map { com.hayeco.flipspaces.core.AppEntry(it.name, ownPackage, "$PREFIX${it.bundle}") }
+    /** The tiles for [shared]: the connected Macs' apps. */
+    fun tiles(shared: MacShared, ownPackage: String): List<com.hayeco.flipspaces.core.AppEntry> {
+        val live = shared.macs.filter { it.connected }.map { it.index }.toSet()
+        return shared.apps.filter { it.mac in live || (shared.macs.isEmpty() && shared.connected) }
+            .map { com.hayeco.flipspaces.core.AppEntry(it.name, ownPackage, "$PREFIX${it.mac}|${it.bundle}") }
+    }
 
     fun isTile(app: com.hayeco.flipspaces.core.AppEntry): Boolean = app.activityName.startsWith(PREFIX)
 
     /** The Mac app's bundle id, for a tile. */
-    fun bundleOf(app: com.hayeco.flipspaces.core.AppEntry): String = app.activityName.removePrefix(PREFIX)
+    fun bundleOf(app: com.hayeco.flipspaces.core.AppEntry): String = app.activityName.removePrefix(PREFIX).substringAfter('|')
+
+    /** Which Mac the tile's app is on ([MacIds]). */
+    fun macOf(app: com.hayeco.flipspaces.core.AppEntry): Int = app.activityName.removePrefix(PREFIX).substringBefore('|').toIntOrNull() ?: 0
 }

@@ -495,8 +495,9 @@ internal class LauncherGl(private val context: Context) {
     /** The app's icon in the phone's icon shape, once loaded off the GL thread; null until then. */
     private fun iconTexture(app: AppEntry): Int? {
         val size = iconPx
-        val key = "icon:$size:${app.key}"
-        val loadKey = "${app.key}@$size"
+        val tag = macTag(app)
+        val key = "icon:$size:${app.key}:$tag"
+        val loadKey = "${app.key}@$size:$tag"
         textures[key]?.let { return it }
         val bmp = if (uploadsLeft > 0) icons.remove(loadKey) else null
         if (bmp != null) {
@@ -523,6 +524,14 @@ internal class LauncherGl(private val context: Context) {
     /** A Mac window's or a Mac app's tile ([com.hayeco.flipspaces.core.mac.MacTile], [com.hayeco.flipspaces.core.mac.MacAppTile]). */
     private fun macTile(app: AppEntry) =
         com.hayeco.flipspaces.core.mac.MacTile.isTile(app) || com.hayeco.flipspaces.core.mac.MacAppTile.isTile(app)
+
+    /**
+     * Unreleased (two Macs at once, Jonas: "ensure I can tell apart macbook air and macbook pro apps"): each Mac's short
+     * name ("Air", "Pro") while the phone knows two Macs, by Mac number; a Mac tile then wears its Mac's name.
+     */
+    @Volatile var macTags: Map<Int, String> = emptyMap()
+
+    private fun macTag(app: AppEntry): String? = com.hayeco.flipspaces.core.mac.MacTile.macOfAny(app)?.let { macTags[it] }
 
     private fun sourceIcon(app: AppEntry, px: Int): Drawable {
         // Unreleased (Mac windows in the launcher): a Mac window's tile has its Mac app's icon, as the Mac sent it.
@@ -592,7 +601,24 @@ internal class LauncherGl(private val context: Context) {
         c.drawPath(shape, mask)
         // Unreleased (Mac apps in the launcher): a laptop on a Mac tile's corner, as in the phone's bar, so Safari on the
         // Mac is not taken for an app on the phone. Drawn after the shape is cut, so the corner keeps it.
-        if (macTile(app)) context.getDrawable(R.drawable.ic_mac_badge)?.let { badge ->
+        val tag = macTag(app)
+        if (tag != null) {
+            // Unreleased (two Macs at once): the Mac's name on a dark pill across the corner instead of the laptop.
+            val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = size * 0.2f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+            }
+            val h = size * 0.3f
+            val w = (text.measureText(tag) + h * 0.8f).coerceAtMost(size.toFloat())
+            val r = android.graphics.RectF(size - w, size - h, size.toFloat(), size.toFloat())
+            c.drawRoundRect(r, h / 2f, h / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE0202024.toInt() })
+            c.drawRoundRect(r, h / 2f, h / 2f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE; strokeWidth = size * 0.015f; color = 0x80FFFFFF.toInt()
+            })
+            val fm = text.fontMetrics
+            c.drawText(tag, r.centerX() - text.measureText(tag) / 2f, r.centerY() - (fm.ascent + fm.descent) / 2f, text)
+        } else if (macTile(app)) context.getDrawable(R.drawable.ic_mac_badge)?.let { badge ->
             val b = (size * 0.4f).toInt()
             badge.setBounds(size - b, size - b, size, size)
             badge.draw(c)

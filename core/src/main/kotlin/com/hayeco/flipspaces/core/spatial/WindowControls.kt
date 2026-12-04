@@ -172,6 +172,26 @@ object WindowControls {
         }
     }
 
+    /**
+     * Unreleased (Jonas: "show the remote icon next to the back icon on top of the window, to distinguish where the
+     * window is from"): where a Mac window's source chip goes, a laptop and its Mac's [chars]-letter name: right of
+     * Back's capsule, as tall as a control, its width fixed by [chars] ([sourceChipShare] heights), so its picture is never
+     * stretched. Null when it would reach the Move pill. Drawing only: not a control, so aiming never hits it. Returns
+     * u0, v0, u1, v1.
+     */
+    fun sourceChip(panel: SpacePanel, l: Layout, chars: Int): FloatArray? {
+        val w = PanelCurve.arcWidthM(panel).coerceAtLeast(1e-4f)
+        val back = l.of(Control.BACK)
+        val move = l.of(Control.MOVE)
+        val u0 = back.u1 + (2f * CAPSULE_PAD_SHARE * l.heightM + l.spaceM) / w
+        val u1 = u0 + sourceChipShare(chars) * l.heightM / w
+        if (u1 + (CAPSULE_PAD_SHARE * l.heightM + l.spaceM) / w > move.u0) return null
+        return floatArrayOf(u0, back.v0, u1, back.v1)
+    }
+
+    /** A source chip's width in control heights: the laptop, then [chars] letters. */
+    fun sourceChipShare(chars: Int): Float = 1.3f + 0.55f * chars.coerceIn(1, 8)
+
     /** How far above the body's top the controls reach, as a share of the body's height (for placement and culling). */
     fun aboveShare(panel: SpacePanel): Float = layout(panel).let { (it.gapM + it.heightM) / panel.heightM.coerceAtLeast(1e-4f) }
 
