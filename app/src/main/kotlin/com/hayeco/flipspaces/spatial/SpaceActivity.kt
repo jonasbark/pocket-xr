@@ -137,6 +137,7 @@ class SpaceActivity : Activity() {
         if (com.hayeco.flipspaces.pointer.MouseRoute.onMotion(e)) return true
         // A touch above the bar's place brings the bar back for a while ([LocalControls.touched]).
         if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) localKeyboard?.touched(e.rawY)
+        SpaceWake.poke()
         val w = v.width.toFloat()
         val h = v.height.toFloat()
         val i = e.actionIndex
@@ -258,6 +259,9 @@ class SpaceActivity : Activity() {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             renderer.localView = true
             view.setOnTouchListener(::localTouchEvent)
+            // Unreleased (battery): on the phone's screen, frames only when something changes ([SpaceWake]).
+            view.renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY
+            SpaceWake.target = wake
             // The bar is drawn over the Space here, so the GL surface goes under the window's views (the window is not
             // attached yet, so this still applies). The glasses keep it on top, for the hardware plane.
             view.setZOrderOnTop(false)
@@ -854,8 +858,12 @@ class SpaceActivity : Activity() {
         }
     }
 
+    /** Unreleased (battery): asks this Space's view for a frame, for [SpaceWake] in local mode. */
+    private val wake: () -> Unit = { view.requestRender() }
+
     override fun onResume() {
         super.onResume()
+        SpaceWake.poke()
         fillDisplay()
         if (com.hayeco.flipspaces.pcvr.AlvrBridge.available) pcVrStatus.start()
     }
@@ -1750,6 +1758,7 @@ class SpaceActivity : Activity() {
     override fun onDestroy() {
         // Unreleased: a local Space's flat windows end with it ([com.hayeco.flipspaces.core.spatial.PanelFacing]).
         if (local) com.hayeco.flipspaces.core.spatial.PanelFacing.yawDeg = null
+        if (SpaceWake.target === wake) SpaceWake.target = null
         main.removeCallbacks(protectedCheck)
         protectedOver = null
         SpaceSession.protectedOver = null

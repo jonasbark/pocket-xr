@@ -166,7 +166,11 @@ internal class PanelDrain {
             s.mailbox.offer(image)
             n++
         }
-        if (n > 0) s.lastImageMs = SystemClock.uptimeMillis()
+        if (n > 0) {
+            s.lastImageMs = SystemClock.uptimeMillis()
+            // Unreleased (battery): a new picture is a frame to draw on the phone's screen ([SpaceWake]).
+            SpaceWake.frame()
+        }
     }
 
     /** Stops [s]: its images go now, its reader on the drain thread (after any take in flight). Render thread. */

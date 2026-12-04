@@ -1182,6 +1182,12 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
 
     override fun onDrawFrame(gl: GL10?) {
+        drawFrame()
+        // Unreleased (battery): on the phone's screen the next frame only when something changes ([SpaceWake]).
+        SpaceWake.afterFrame()
+    }
+
+    private fun drawFrame() {
         // 1.6.38: a Space is up, for the next one's re-plug check ([LauncherAtStart]).
         SpaceSession.spaceFrameMs = SystemClock.elapsedRealtime()
         // Unreleased (local mode): the windows face the view, flat, not the head ([PanelFacing]); with glasses, the head.

@@ -396,10 +396,14 @@ object SpaceSession {
 
     fun send(command: SpaceCommand) {
         commands += command
+        // Unreleased (battery): the Space on the phone wakes to take it ([SpaceWake]); the Mac's lists, which come every
+        // few seconds, need one frame, not seconds of them.
+        if (command is SpaceCommand.MacWindows || command is SpaceCommand.LauncherApps) SpaceWake.frame() else SpaceWake.poke()
     }
 
     fun submit(signal: PointerSignal) {
         if (signals.size < 256) signals += signal
+        SpaceWake.poke()
     }
 
     internal fun publish(snapshot: SpaceSnapshot) {

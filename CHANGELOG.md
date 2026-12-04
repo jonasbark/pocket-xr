@@ -54,6 +54,9 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 - **The Space on the phone lets the screen go off.** It kept the phone's screen on for as long as it was open, so a
   Space left on the table drew its windows on a lit screen until the battery ran out. It now goes off after the
   phone's usual screen timeout. The glasses' warp also stops checking 100 times a second while it is off.
+- **The Space on the phone draws only when something changes.** It drew the whole screen every refresh, 60 times a
+  second, even with nothing moving. It now draws while it is touched and for 3 seconds after, when a window shows
+  something new (at that window's own rate), and once a second otherwise.
 - **Two Macs at once, and each Mac window says which Mac it is on.** A Mac window's list has Another Mac, which adds a
   Mac rather than replacing the one connected, and the connect page can forget a Mac. Every Mac known connects, each
   over its own link, and the launcher, the Mac view and the bar show both Macs' windows and apps. With two Macs, a Mac
