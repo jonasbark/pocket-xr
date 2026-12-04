@@ -19,6 +19,10 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   as the Presentation belongs to it. A Space already open on the phone (on its own, or brought back by Android after
   an update) is made again for the new display, where before it stayed on the phone and the display kept mirroring.
   Tried on the emulator with a presentation display, and on the Find N5 with an external monitor over USB-C.
+- **The add-on's pointer stays on with a mirrored display on ColorOS.** A display the phone only mirrors no longer gets
+  the add-on's full screen cursor window, which has nothing to point at there. ColorOS took that window for a scam
+  app's black floating window and turned the add-on's pointer service off two seconds after it was switched on, so it
+  could not be enabled at all while such a display was plugged in.
 
 ## 1.6.63: Steadier hand tracking, VITURE Pro 2 head tracking, and a curved Immersive screen
 
