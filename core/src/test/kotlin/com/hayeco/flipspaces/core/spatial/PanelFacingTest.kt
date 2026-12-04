@@ -56,8 +56,21 @@ class PanelFacingTest {
         return floatArrayOf(sx(tl), sy(tl), sx(br), sy(br))
     }
 
-    private fun assertCovers(snap: LocalView.Snap, l: Float, t: Float, r: Float, b: Float, yaw: Float = 20f) {
+    /**
+     * [l], [t], [r], [b] are on the part of the screen snaps share, -1 to 1 (up is 1): the screen less
+     * [LocalView.insetsM], so the window's controls, grab band and resize corner stay on the screen.
+     */
+    private fun assertCovers(snap: LocalView.Snap, l0: Float, t0: Float, r0: Float, b0: Float, yaw: Float = 20f) {
         val sized = side.copy(appWidthDp = 900f, appHeightDp = 600f, displayAreaDeg2 = 1200f)
+        val d = LocalView.SNAP_DISTANCE_M
+        val halfW = d * kotlin.math.tan(view.horizontalFovDeg * DEG / 2f)
+        val halfH = d * kotlin.math.tan(view.verticalFovDeg * DEG / 2f)
+        val m = LocalView.insetsM(sized)
+        val sl = -1f + m.left / halfW; val sr = 1f - m.right / halfW
+        val st = 1f - m.top / halfH; val sb = -1f + m.bottom / halfH
+        fun sx(v: Float) = sl + (sr - sl) * (v + 1f) / 2f
+        fun sy(v: Float) = sb + (st - sb) * (v + 1f) / 2f
+        val l = sx(l0); val r = sx(r0); val t = sy(t0); val b = sy(b0)
         val e = onScreen(LocalView.place(sized, view, yaw, snap), yaw)
         assertEquals("$snap left", l, e[0], 1e-3f)
         assertEquals("$snap top", t, e[1], 1e-3f)
@@ -73,6 +86,13 @@ class PanelFacingTest {
         org.junit.Assert.assertFalse(LocalView.inView(p, view, viewYawDeg = 30f - half - 1f))
         org.junit.Assert.assertFalse(LocalView.inView(p.copy(yawDeg = 170f), view, viewYawDeg = -170f + half + 1f))
         org.junit.Assert.assertTrue(LocalView.inView(p.copy(yawDeg = 175f), view, viewYawDeg = -175f))
+    }
+
+    @Test fun fillScreenLeavesTheWindowsControlsOnTheScreen() {
+        val m = LocalView.insetsM(side)
+        org.junit.Assert.assertTrue(m.top > 0f && m.left > 0f && m.right > 0f && m.bottom > 0f)
+        val ctl = WindowControls.layout(LocalView.place(side, view, 20f, LocalView.Snap.FULL))
+        org.junit.Assert.assertTrue("the controls' row fits above", ctl.gapM + ctl.heightM <= m.top)
     }
 
     @Test fun fillScreenCoversTheWholeView() {

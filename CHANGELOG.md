@@ -42,6 +42,11 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   drag now comes to the front. Dropping a window at the left or right edge snaps it to that half, at a corner to that
   quarter, and at the top to the full screen. A tap on the icon of the window already in front sends it behind the
   others, and the window now in front takes focus.
+- **A window filling the phone's screen can be moved and resized again.** Fill screen and the snaps used the screen
+  edge to edge, which put a window's Move pill and buttons, its grab band and its resize corner off the screen. Snaps
+  now leave room for them at the screen's edges.
+- **A touch at the bottom of the phone's screen goes to the window there.** It brought the hidden bar up under the
+  finger instead; only a touch above the bar's place brings it back now.
 - **Glasses a phone only mirrors to now get the Space.** Some phones, such as the Oppo Find N5 on ColorOS, only
   ever mirror their screen to the glasses and refuse any app there, so Pocket XR showed the mirroring card and nothing
   else. Pocket XR now opens the Space on the phone and draws it on the glasses in a Presentation, which these phones

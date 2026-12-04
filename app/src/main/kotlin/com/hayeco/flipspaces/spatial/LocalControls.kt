@@ -33,8 +33,8 @@ import com.hayeco.flipspaces.core.spatial.LocalView.Snap
  * text field above the phone's keyboard in place of the bar. Typed text goes through [SpaceTypist]: into the launcher's
  * search at once, or to the focused window on Enter.
  *
- * The bar fades out [HIDE_MS] after the last touch, so a window filling the screen is not covered, and any touch on the
- * screen brings it back.
+ * The bar fades out [HIDE_MS] after the last touch, so a window filling the screen is not covered, and a touch on the
+ * screen above the bar's place brings it back.
  */
 class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -> Unit) : FrameLayout(context) {
     private val typist = SpaceTypist(tag) { Toast.makeText(context, R.string.pad_cannot_type, Toast.LENGTH_SHORT).show() }
@@ -67,13 +67,27 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
 
     private val hide = Runnable { if (!open && !menuOpen) fade(false) }
 
-    /** A touch on the screen or the bar: the bar shows, and fades out again [HIDE_MS] after. */
-    fun touched() {
+    /**
+     * A touch on the screen or the bar: the bar shows, and fades out again [HIDE_MS] after. Unreleased (Jonas: "when I
+     * click somewhere close where the bottom bar should appear, don't make it appear then - I may actually want to use
+     * the bottom area for touching"): a touch at [screenY] in the hidden bar's place is for the windows there, so the bar
+     * stays hidden; a touch higher up brings it.
+     */
+    fun touched(screenY: Float? = null) {
+        if (screenY != null && button.visibility != View.VISIBLE && screenY >= barZoneTop()) return
         removeCallbacks(hide)
         if (!open) fade(true)
         postDelayed(hide, HIDE_MS)
         removeCallbacks(dockTick)
         post(dockTick)
+    }
+
+    /** Where the bar's place starts from the top of the screen, a finger's width above the bar itself. */
+    private fun barZoneTop(): Float {
+        val at = IntArray(2)
+        getLocationOnScreen(at)
+        val bar = (button.height.takeIf { it > 0 } ?: dp(64)) + dp(16) + dp(24)
+        return (at[1] + height - bar).toFloat()
     }
 
     private fun fade(on: Boolean) {

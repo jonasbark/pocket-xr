@@ -135,8 +135,8 @@ class SpaceActivity : Activity() {
 
     private fun localTouchEvent(v: View, e: android.view.MotionEvent): Boolean {
         if (com.hayeco.flipspaces.pointer.MouseRoute.onMotion(e)) return true
-        // A touch brings the bar back for a while ([LocalControls.touched]).
-        if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) localKeyboard?.touched()
+        // A touch above the bar's place brings the bar back for a while ([LocalControls.touched]).
+        if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) localKeyboard?.touched(e.rawY)
         val w = v.width.toFloat()
         val h = v.height.toFloat()
         val i = e.actionIndex
