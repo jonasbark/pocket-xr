@@ -128,3 +128,14 @@ class PanelOrderRaiseOnlyTest {
         }
     }
 }
+
+class SpaceLayoutLowerTest {
+    @Test
+    fun aLoweredWindowIsDrawnFirstAndTheNextOneIsInFront() {
+        val a = SpacePanel(1, "a", "a", "", 0f, 0f)
+        val b = SpacePanel(2, "b", "b", "", 0f, 0f)
+        val c = SpacePanel(3, "c", "c", "", 0f, 0f)
+        val lowered = SpaceLayout(panels = listOf(a, b, c)).lower(3)
+        assertEquals(listOf(3, 1, 2), lowered.panels.map { it.id })
+    }
+}

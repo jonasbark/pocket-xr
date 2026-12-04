@@ -40,7 +40,8 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 - **Windows on the phone stack the way they were last touched, and snap at the screen's edges.** The Space on the
   phone drew its windows by distance, so a window moved over another could land behind it; the window you touch or
   drag now comes to the front. Dropping a window at the left or right edge snaps it to that half, at a corner to that
-  quarter, and at the top to the full screen.
+  quarter, and at the top to the full screen. A tap on the icon of the window already in front sends it behind the
+  others, and the window now in front takes focus.
 - **Glasses a phone only mirrors to now get the Space.** Some phones, such as the Oppo Find N5 on ColorOS, only
   ever mirror their screen to the glasses and refuse any app there, so Pocket XR showed the mirroring card and nothing
   else. Pocket XR now opens the Space on the phone and draws it on the glasses in a Presentation, which these phones

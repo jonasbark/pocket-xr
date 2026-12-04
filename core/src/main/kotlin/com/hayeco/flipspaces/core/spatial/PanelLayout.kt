@@ -415,6 +415,12 @@ data class SpaceLayout(
         return replace(moved).raise(id)
     }
 
+    /** Unreleased (the phone Space's bar): sends a panel to the back of the draw and hit order (first drawn). */
+    fun lower(id: Int): SpaceLayout {
+        val p = panel(id) ?: return this
+        return copy(panels = listOf(p) + panels.filterNot { it.id == id })
+    }
+
     /** Brings a panel to the front of the draw and hit order (last drawn). */
     fun raise(id: Int): SpaceLayout {
         val p = panel(id) ?: return this

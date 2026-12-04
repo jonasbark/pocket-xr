@@ -4530,6 +4530,15 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val p = layout.panel(id) ?: return
         val (yaw, pitch) = gaze()
         val inView = com.hayeco.flipspaces.core.spatial.LocalView.inView(p, frustum, yaw)
+        // Unreleased (Jonas: "clicking an app icon should minimize the app when it's in the foreground"): a tap on the
+        // focused front window's icon sends it behind the others, and the window now in front takes focus.
+        if (inView && focusedPanelId == id && layout.panels.size > 1 && layout.panels.last().id == id) {
+            setLayout(layout.lower(id), commit = true)
+            val next = layout.panels.last().id
+            focus(next)
+            Log.i(PANEL_TAG, "bar: panel $id ${p.label} was in front, sent to the back; panel $next has focus")
+            return
+        }
         setLayout(if (inView) layout.raise(id) else layout.bringTo(id, yaw, pitch), commit = true)
         focus(id)
         Log.i(PANEL_TAG, "bar: panel $id ${p.label} ${if (inView) "raised" else "brought in front"} and focused")
