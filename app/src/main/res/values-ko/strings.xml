@@ -1325,4 +1325,5 @@
     <string name="home_old_addon_message">Google Play의 Pocket XR에 이제 포인터와 휴대전화 알림이 들어 있어서 별도 앱인 Pocket XR Add-on은 더 이상 필요 없어요. 접근성에 회색으로 된 두 번째 Pocket XR 포인터가 보이는 것도 이 때문이에요.\n\n삭제를 누르면 앱 정보가 열려요. 거기서 설치 삭제를 누르세요.</string>
     <string name="home_old_addon_remove">삭제</string>
     <string name="home_old_addon_not_now">나중에</string>
+    <string name="space_launcher_search_mac">%1$s 검색</string>
 </resources>

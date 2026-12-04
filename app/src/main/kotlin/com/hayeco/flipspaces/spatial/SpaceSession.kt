@@ -23,6 +23,8 @@ sealed interface SpaceCommand {
 
     /** Open or close the Space's launcher (the phone's button, or the home button's key). */
     data object ToggleLauncher : SpaceCommand
+    /** Unreleased (the Mac view): the launcher opens on the connected Mac's windows and apps, or a Mac window to connect one. */
+    data object OpenMac : SpaceCommand
 
     /** 0.5.37: open a saved window preset (the Menu): the windows now close, the preset's open exactly as saved. */
     data class OpenPreset(val preset: com.hayeco.flipspaces.core.spatial.WindowPreset) : SpaceCommand

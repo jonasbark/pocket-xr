@@ -13,4 +13,5 @@
     <string name="mac_no_windows">Il Mac non condivide ancora finestre. Aprine una sul Mac e comparirà qui.</string>
     <string name="mac_other_mac">Un altro Mac</string>
     <string name="mac_waiting_for_app">Avvio di %1$s sul Mac… La sua finestra comparirà qui appena si apre.</string>
+    <string name="local_mac">Mac</string>
 </resources>

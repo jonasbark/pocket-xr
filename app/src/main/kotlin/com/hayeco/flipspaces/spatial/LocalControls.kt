@@ -26,8 +26,8 @@ import com.hayeco.flipspaces.core.spatial.LocalView.Snap
 
 /**
  * Unreleased (local mode: the Space on the phone, touched directly): the controls the trackpad gives with glasses, as
- * a bar along the bottom of the phone's screen: Back, the launcher, Recentre, the keyboard and Close. Touch alone has no
- * way to open the launcher, bring the windows back in front after turning the view, or leave.
+ * a bar along the bottom of the phone's screen: Back, the launcher, Recentre, the windows, the keyboard and the Mac. Touch
+ * alone has no way to open the launcher or bring the windows back in front after turning the view.
  *
  * The keyboard button, or the launcher's search card pressed in the Space ([SpaceSession.keyboardWanted]), opens a
  * text field above the phone's keyboard in place of the bar. Typed text goes through [SpaceTypist]: into the launcher's
@@ -36,7 +36,7 @@ import com.hayeco.flipspaces.core.spatial.LocalView.Snap
  * The bar fades out [HIDE_MS] after the last touch, so a window filling the screen is not covered, and a touch on the
  * screen above the bar's place brings it back.
  */
-class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -> Unit) : FrameLayout(context) {
+class LocalControls(context: Context, tag: String, back: () -> Unit) : FrameLayout(context) {
     private val typist = SpaceTypist(tag) { Toast.makeText(context, R.string.pad_cannot_type, Toast.LENGTH_SHORT).show() }
     private var typedSoFar = ""
     private var seen = SpaceSession.keyboardWanted.get()
@@ -275,7 +275,9 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
         addView(control(R.drawable.ic_cover_recentre, R.string.pad_recentre) { SpaceSession.send(SpaceCommand.Recentre) }, size)
         addView(control(R.drawable.ic_arrange, R.string.local_windows) { windowsMenu(it) }, size)
         addView(control(R.drawable.ic_cover_keyboard, R.string.local_keyboard) { show(true) }, size)
-        addView(control(R.drawable.ic_close, R.string.space_home_close) { close() }, size)
+        // Unreleased (Jonas: "make it a permanent button on the bottom bar, replacing the X button"): the Mac view in place of
+        // Close; Android's own Home and Back still leave the Space.
+        addView(control(R.drawable.ic_mac, R.string.local_mac) { SpaceSession.send(SpaceCommand.OpenMac) }, size)
         addView(dockDivider, LinearLayout.LayoutParams(dp(1), dp(32)).apply { marginStart = dp(6); marginEnd = dp(6) })
         addView(dockScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(52)))
         dockDivider.visibility = View.GONE

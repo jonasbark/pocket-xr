@@ -669,11 +669,29 @@ class XrLauncher {
         return pinnedKeys.mapNotNull { byKey[it] }.take(LauncherGrid.PIN_LIMIT)
     }
 
-    /** The apps the search matches, in the same sorted order. */
+    /**
+     * Unreleased (Jonas: "integrate the connected device launcher better into the Home button UI - right now it creates a
+     * weird centered window with ugly text buttons"): the Mac's name while the launcher shows the Mac view, else null.
+     * The All apps pages then hold the Mac's open windows, then its apps, and the search looks among them only.
+     */
+    var macView: String? = null
+        private set
+
+    /** Opens on the Mac view ([macView]) of the Mac named [name], in front of a head looking at [headYaw], [headPitch]. */
+    fun openMac(name: String, headYaw: Float, headPitch: Float, nowMs: Long) {
+        if (!isOpen) open(headYaw, headPitch, nowMs)
+        macView = name
+        query = ""
+        clampScroll()
+        settleTo(1, nowMs)
+    }
+
+    /** The apps the search matches, in the same sorted order; in the Mac view, the Mac's windows then its apps. */
     fun matches(): List<AppEntry> {
+        val from = if (macView != null) macTiles + apps.filter { com.hayeco.flipspaces.core.mac.MacAppTile.isTile(it) } else apps
         val needle = query.trim().lowercase()
-        if (needle.isEmpty()) return apps
-        return apps.filter { needle in labelOf(it).lowercase() || needle in it.packageName.lowercase() }
+        if (needle.isEmpty()) return from
+        return from.filter { needle in labelOf(it).lowercase() || (macView == null && needle in it.packageName.lowercase()) }
     }
 
     /** The home tray and the All apps pages. */
@@ -750,6 +768,7 @@ class XrLauncher {
         menu = null
         focusKey = null
         query = ""
+        macView = null
         hoverScale.clear()
         hiddenReset = true
     }
@@ -1061,7 +1080,9 @@ class XrLauncher {
         // A Mac window's tile has no App info and is not pinned: it is there while the Mac shares the window.
         if (com.hayeco.flipspaces.core.mac.MacTile.isTile(item.app)) return
         val pinned = item.app.key in pinnedKeys
-        val items = listOf(LauncherMenuItem.APP_INFO, if (pinned) LauncherMenuItem.UNPIN else LauncherMenuItem.PIN)
+        // A Mac app's tile pins (it shows while that Mac is connected) but has no Android App info.
+        val items = if (com.hayeco.flipspaces.core.mac.MacAppTile.isTile(item.app)) listOf(if (pinned) LauncherMenuItem.UNPIN else LauncherMenuItem.PIN)
+            else listOf(LauncherMenuItem.APP_INFO, if (pinned) LauncherMenuItem.UNPIN else LauncherMenuItem.PIN)
         val icon = placed.icon
         menu = LauncherMenu(item.app, item.key, icon.cx, icon.cy, items, nowMs)
     }

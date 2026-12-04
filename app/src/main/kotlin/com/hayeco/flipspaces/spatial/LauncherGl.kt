@@ -165,7 +165,7 @@ internal class LauncherGl(private val context: Context) {
                 else -> Look.mix(Look.RIM, Look.RIM_FOCUS, hov)
             }
             color(m, SEARCH_COLOR, searchA * (SEARCH_FILL_ALPHA + 0.15f * hov), r.h / 2f, r, rowFix, rim = Look.alpha(rim, searchA))
-            texture(m, searchTexture(l.query), searchA, rowFix)
+            texture(m, searchTexture(l.query, l.macView), searchA, rowFix)
         }
 
         // The page indicator.
@@ -663,7 +663,7 @@ internal class LauncherGl(private val context: Context) {
     }
 
     /** The search card's magnifier, then the query (or the hint) and, with a query, a clear cross. */
-    private fun searchTexture(query: String): Int = baked("search:$query", LauncherGrid.SEARCH_W, LauncherGrid.SEARCH_H) { c, px ->
+    private fun searchTexture(query: String, mac: String?): Int = baked("search:$query:${mac.orEmpty()}", LauncherGrid.SEARCH_W, LauncherGrid.SEARCH_H) { c, px ->
         val h = LauncherGrid.SEARCH_H * px
         val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE
@@ -684,7 +684,8 @@ internal class LauncherGl(private val context: Context) {
         val fm = p.fontMetrics
         val textLeft = 56f * px
         val textRight = (LauncherGrid.SEARCH_W - if (query.isEmpty()) 24f else LauncherGrid.SEARCH_H) * px
-        val shown = if (query.isEmpty()) context.getString(R.string.space_launcher_search_apps) else TextUtils.ellipsize(query, p, textRight - textLeft, TextUtils.TruncateAt.START).toString()
+        // Unreleased (the Mac view): the search card says which Mac it looks on.
+        val shown = if (query.isEmpty()) (mac?.let { context.getString(R.string.space_launcher_search_mac, it) } ?: context.getString(R.string.space_launcher_search_apps)) else TextUtils.ellipsize(query, p, textRight - textLeft, TextUtils.TruncateAt.START).toString()
         c.drawText(shown, textLeft, h / 2f - (fm.ascent + fm.descent) / 2f, p)
         if (query.isNotEmpty()) {
             val cx = (LauncherGrid.SEARCH_W - LauncherGrid.SEARCH_H / 2f) * px

@@ -1335,4 +1335,5 @@
     <string name="home_old_addon_message">Pocket XR aus Google Play hat den Zeiger und die Handybenachrichtigungen jetzt eingebaut, die separate App Pocket XR Add-on brauchst du also nicht mehr. Deshalb zeigen die Bedienungshilfen auch einen zweiten, ausgegrauten Pocket XR-Zeiger.\n\nEntfernen öffnet ihre App-Info. Tippe dort auf Deinstallieren.</string>
     <string name="home_old_addon_remove">Entfernen</string>
     <string name="home_old_addon_not_now">Nicht jetzt</string>
+    <string name="space_launcher_search_mac">%1$s durchsuchen</string>
 </resources>

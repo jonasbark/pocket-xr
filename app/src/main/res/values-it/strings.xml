@@ -1345,4 +1345,5 @@
     <string name="home_old_addon_message">Pocket XR da Google Play ora include il puntatore e le notifiche del telefono, quindi l\'app separata Pocket XR Add-on non serve più. Per questo Accessibilità mostra un secondo Puntatore Pocket XR in grigio.\n\nRimuovi apre le sue info app. Tocca Disinstalla lì.</string>
     <string name="home_old_addon_remove">Rimuovi</string>
     <string name="home_old_addon_not_now">Non ora</string>
+    <string name="space_launcher_search_mac">Cerca su %1$s</string>
 </resources>

@@ -13,4 +13,5 @@
     <string name="mac_no_windows">Mac 还没有共享窗口。在 Mac 上打开一个窗口，它就会显示在这里。</string>
     <string name="mac_other_mac">其他 Mac</string>
     <string name="mac_waiting_for_app">正在 Mac 上启动 %1$s… 窗口打开后会显示在这里。</string>
+    <string name="local_mac">Mac</string>
 </resources>

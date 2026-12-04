@@ -1345,4 +1345,5 @@
     <string name="home_old_addon_message">O Pocket XR do Google Play já inclui o ponteiro e as notificações do telemóvel, por isso a app separada Pocket XR Add-on já não é necessária. É também por isso que Acessibilidade mostra um segundo Ponteiro do Pocket XR a cinzento.\n\nRemover abre as informações da app. Toque em Desinstalar.</string>
     <string name="home_old_addon_remove">Remover</string>
     <string name="home_old_addon_not_now">Agora não</string>
+    <string name="space_launcher_search_mac">Pesquisar em %1$s</string>
 </resources>

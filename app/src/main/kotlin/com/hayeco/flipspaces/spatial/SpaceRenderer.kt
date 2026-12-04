@@ -4237,7 +4237,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     }
                     com.hayeco.flipspaces.core.spatial.LauncherButton.MAC_WINDOW -> {
                         pickForPanel = null
-                        openMacWindow()
+                        openMac("the launcher's Mac button")
                     }
                     com.hayeco.flipspaces.core.spatial.LauncherButton.RECENTRE -> recentre()
                     com.hayeco.flipspaces.core.spatial.LauncherButton.STEADY -> GlassesDisplayControl.userSteady(context, !GlassesDisplayControl.steadyOn, "the launcher's button")
@@ -4420,6 +4420,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             when (val c = SpaceSession.commands.poll() ?: break) {
                 is SpaceCommand.AddApp -> addApp(c.app, c.inFrontOfGaze)
                 SpaceCommand.ToggleLauncher -> toggleLauncher()
+                SpaceCommand.OpenMac -> openMac("the bar's Mac button")
                 is SpaceCommand.MacWindows -> {
                     macShared = c.shared
                     val tiles = com.hayeco.flipspaces.core.mac.MacTile.tiles(c.shared, context.packageName)
@@ -4523,6 +4524,23 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      * yet ([com.hayeco.flipspaces.mac.MacWindowSlots]), each its own window showing one of the Mac's windows; with all
      * open, the first comes to the front.
      */
+    /**
+     * Unreleased (Jonas: "integrate the connected device launcher better into the Home button UI"): with a Mac connected
+     * the launcher shows its windows and apps as tiles ([com.hayeco.flipspaces.core.spatial.XrLauncher.openMac]); with
+     * none, a Mac window opens on its connect page, the one place to find or type a Mac.
+     */
+    private fun openMac(why: String) {
+        if (!macShared.connected) {
+            Log.i(tag, "Mac view ($why): no Mac connected, a Mac window to connect one")
+            openMacWindow()
+            return
+        }
+        val (yaw, pitch) = gaze()
+        xr.openMac(macShared.macName, yaw, pitch, SystemClock.uptimeMillis())
+        if (!launcher.isOpen) launcher.open(yaw, pitch)
+        logLauncher("opened on the Mac view of ${macShared.macName} ($why)")
+    }
+
     private fun openMacWindow() {
         val slots = com.hayeco.flipspaces.mac.MacWindowSlots
         val open = layout.panels.map { it.activityName }.toSet()

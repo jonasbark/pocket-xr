@@ -259,10 +259,7 @@ class SpaceActivity : Activity() {
             view.setZOrderOnTop(false)
             // The trackpad's buttons as a bar on the phone's screen, and its keyboard (the launcher's search card opens it).
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
-            localKeyboard = LocalControls(this, MODE_TAG, back = { backInSpace("the local bar") }, close = {
-                Log.i(MODE_TAG, "local mode: Close on the bar ends the Space")
-                finish()
-            }).also {
+            localKeyboard = LocalControls(this, MODE_TAG, back = { backInSpace("the local bar") }).also {
                 addContentView(it, android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
             }
             Log.i(MODE_TAG, "local mode: the Space is drawn on the phone's display ${display?.displayId} and touched there; no trackpad over it")

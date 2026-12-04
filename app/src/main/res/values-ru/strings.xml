@@ -1355,4 +1355,5 @@
     <string name="home_old_addon_message">В Pocket XR из Google Play теперь встроены указатель и уведомления телефона, поэтому отдельное приложение Pocket XR Add-on больше не нужно. Из-за него в Специальных возможностях виден второй, серый указатель Pocket XR.\n\nКнопка «Удалить» открывает сведения о приложении. Нажмите там «Удалить».</string>
     <string name="home_old_addon_remove">Удалить</string>
     <string name="home_old_addon_not_now">Не сейчас</string>
+    <string name="space_launcher_search_mac">Поиск на %1$s</string>
 </resources>
