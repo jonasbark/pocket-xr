@@ -1183,6 +1183,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         SpaceSession.spaceFrameMs = SystemClock.elapsedRealtime()
         // Unreleased (local mode): the windows face the view, flat, not the head ([PanelFacing]); with glasses, the head.
         com.hayeco.flipspaces.core.spatial.PanelFacing.yawDeg = if (localView) manualYaw else null
+        // Unreleased (local mode): windows stack by raise order, and a window dropped at a screen edge snaps there.
+        com.hayeco.flipspaces.core.spatial.PanelOrder.raiseOnly = localView
+        pointer.edgeSnap = localView
         gameClock?.let {
             drawGameClockFrame(it)
             return

@@ -3,6 +3,7 @@ package com.hayeco.flipspaces.core.spatial
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -92,5 +93,38 @@ class PanelFacingTest {
         assertCovers(LocalView.Snap.TOP_RIGHT, 0f, 1f, 1f, 0f)
         assertCovers(LocalView.Snap.BOTTOM_LEFT, -1f, 0f, 0f, -1f)
         assertCovers(LocalView.Snap.BOTTOM_RIGHT, 0f, 0f, 1f, -1f, yaw = -130f)
+    }
+}
+
+class LocalEdgeSnapTest {
+    @Test
+    fun anEdgeTakesItsHalfACornerItsQuarterTheTopTheWholeScreen() {
+        assertEquals(LocalView.Snap.LEFT, LocalView.edgeSnap(-0.95f, 0f))
+        assertEquals(LocalView.Snap.RIGHT, LocalView.edgeSnap(0.95f, 0.2f))
+        assertEquals(LocalView.Snap.FULL, LocalView.edgeSnap(0f, 0.95f))
+        assertEquals(LocalView.Snap.TOP_LEFT, LocalView.edgeSnap(-0.95f, 0.95f))
+        assertEquals(LocalView.Snap.BOTTOM_RIGHT, LocalView.edgeSnap(0.95f, -0.95f))
+    }
+
+    @Test
+    fun theMiddleAndTheBottomEdgeAloneDoNotSnap() {
+        assertNull(LocalView.edgeSnap(0.5f, -0.3f))
+        assertNull(LocalView.edgeSnap(0f, -0.95f))
+    }
+}
+
+class PanelOrderRaiseOnlyTest {
+    @Test
+    fun onThePhoneARaisedFartherWindowIsDrawnInFront() {
+        val near = SpacePanel(1, "near", "a", "", 0f, 0f, distanceM = 1f)
+        val far = SpacePanel(2, "far", "b", "", 0f, 0f, distanceM = 2f)
+        try {
+            PanelOrder.raiseOnly = false
+            assertEquals(listOf(far, near), PanelOrder.backToFront(listOf(near, far)))
+            PanelOrder.raiseOnly = true
+            assertEquals(listOf(near, far), PanelOrder.backToFront(listOf(near, far)))
+        } finally {
+            PanelOrder.raiseOnly = false
+        }
     }
 }

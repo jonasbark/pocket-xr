@@ -2441,7 +2441,14 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         }
     }
 
+    /** Unreleased (local mode): a window dragged by its bar and let go at a screen edge snaps there ([LocalView.edgeSnap]). */
+    var edgeSnap = false
+
     private fun release(a: Aim, layout: SpaceLayout, out: MutableList<SpaceAction>, cancel: Boolean) {
+        // Where the drop is, before the drop moves the cursor onto the window.
+        val dropX = a.offsetYaw / (frustum.horizontalFovDeg / 2f)
+        val dropY = a.offsetPitch / (frustum.verticalFovDeg / 2f)
+        val dragged = (a.grab as? Moving)?.panelId ?: (a.grab as? Holding)?.takeIf { !it.sizing }?.panelId
         when (val g = a.grab) {
             is Touching -> out += SpaceAction.Touch(g.panelId, if (cancel) TouchPhase.CANCEL else TouchPhase.UP, g.u, g.v)
             // 1.1.15: a handle press let go before it was a drag: the click on the app ends where it went down.
@@ -2498,6 +2505,15 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
             is Turning, is Wheeling, LauncherScroll, Button, null -> Unit
         }
         a.grab = null
+        if (edgeSnap && !cancel && dragged != null && a.worldAim == null) {
+            LocalView.edgeSnap(dropX, dropY)?.let { snap ->
+                latest(layout, out).panel(dragged)?.let { p ->
+                    tweens[dragged] = PanelTween(p, LocalView.place(p, frustum, Angles.of(lastHead.forward).yawDeg, snap), clockMs)
+                    out += SpaceAction.Haptic(PadHaptic.PICKUP)
+                    out += SpaceAction.Note("window $dragged dropped at the screen's edge (%.2f, %.2f): snap ${snap.name.lowercase()}".fmt(dropX, dropY))
+                }
+            }
+        }
     }
 
     private fun scroll(

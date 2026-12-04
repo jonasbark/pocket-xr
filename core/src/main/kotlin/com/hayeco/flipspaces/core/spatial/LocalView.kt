@@ -16,6 +16,32 @@ object LocalView {
 
     fun frustum(width: Int, height: Int): ViewFrustum = ViewFrustum(width.coerceAtLeast(1), height.coerceAtLeast(1), DIAGONAL_FOV_DEG)
 
+    /** How near a screen edge a dragged window's drop snaps it ([edgeSnap]): the outer 12 % of each half of the view. */
+    const val EDGE_SHARE = 0.88f
+
+    /**
+     * Unreleased (local mode: "I can't snap a window by moving it to an edge"): where a window dragged by its bar is
+     * let go, [x] and [y] from the view's middle as shares of its half width and height (right and up positive),
+     * as on a desktop: the left or right edge takes that half, a corner its quarter, the top edge the whole screen.
+     * The bottom edge alone is the bar's, so nothing; elsewhere null, the window stays where it was dropped.
+     */
+    fun edgeSnap(x: Float, y: Float): Snap? {
+        val left = x <= -EDGE_SHARE
+        val right = x >= EDGE_SHARE
+        val top = y >= EDGE_SHARE
+        val bottom = y <= -EDGE_SHARE
+        return when {
+            top && left -> Snap.TOP_LEFT
+            top && right -> Snap.TOP_RIGHT
+            bottom && left -> Snap.BOTTOM_LEFT
+            bottom && right -> Snap.BOTTOM_RIGHT
+            left -> Snap.LEFT
+            right -> Snap.RIGHT
+            top -> Snap.FULL
+            else -> null
+        }
+    }
+
     /**
      * Unreleased (local mode): a part of the phone's screen a window can be snapped to, as fractions of the screen
      * from its top left corner.

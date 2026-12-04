@@ -563,6 +563,12 @@ object PanelOrder {
     /** Distances closer than this are a tie, broken by raise order: 1 cm. */
     const val TIE_M = 0.01f
 
+    /**
+     * Unreleased (local mode: "moving a window won't put it to the front"): on the phone's flat screen the windows
+     * stack as on a desktop, by raise order alone; a farther window raised comes in front of a nearer one.
+     */
+    @Volatile var raiseOnly = false
+
     private fun bucket(d: Float): Long = kotlin.math.round(d / TIE_M).toLong()
 
     /**
@@ -570,7 +576,7 @@ object PanelOrder {
      * each panel's own distance, ties by raise order. The one key for drawing and hit testing.
      */
     fun backToFront(panels: List<SpacePanel>): List<SpacePanel> =
-        panels.withIndex().sortedWith(compareByDescending<IndexedValue<SpacePanel>> { bucket(it.value.distanceM) }.thenBy { it.index }).map { it.value }
+        if (raiseOnly) panels else panels.withIndex().sortedWith(compareByDescending<IndexedValue<SpacePanel>> { bucket(it.value.distanceM) }.thenBy { it.index }).map { it.value }
 
     /** [backToFront] reversed: the panel drawn in front first, the order hits are tried in. */
     fun frontToBack(panels: List<SpacePanel>): List<SpacePanel> = backToFront(panels).asReversed()
