@@ -858,6 +858,9 @@ class SpaceActivity : Activity() {
         }
     }
 
+    /** Whether this Space holds the head tracker (not in local mode), so its stop gives back only what it took. */
+    private var headTracked = false
+
     /** Unreleased (battery): asks this Space's view for a frame, for [SpaceWake] in local mode. */
     private val wake: () -> Unit = { view.requestRender() }
 
@@ -1018,7 +1021,9 @@ class SpaceActivity : Activity() {
             Log.i(MODE_TAG, "glasses model: " + store.model.line())
             SpaceSession.send(SpaceCommand.SettingsChanged)
         }
-        HeadTracker.acquire(this)
+        // Unreleased (battery): on the phone's screen there are no glasses to read a head from.
+        headTracked = !local
+        if (headTracked) HeadTracker.acquire(this)
         // 0.5.21: the glasses' own warp, if Mike turned its switch on (off by default).
         GlassesWarp.spaceStarted(this, openedOn)
         // 0.5.26: while the glasses warp, what is composed over the record is read every second.
@@ -1164,7 +1169,8 @@ class SpaceActivity : Activity() {
         main.removeCallbacks(watchRecordCover)
         // 0.5.24: no frame follows a stop, so the records' end line is said here (vc44 said it only at the switch off).
         view.queueEvent { renderer.endRecordsAtExit("the Space stopped (${GlassesWarp.state})") }
-        HeadTracker.release()
+        if (headTracked) HeadTracker.release()
+        headTracked = false
         renderer.vsyncs = null
         vsync?.stop()
         vsync = null

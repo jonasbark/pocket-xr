@@ -77,6 +77,11 @@ final class UdpReceiver {
         socket.close();
     }
 
+    private static final long QUIET_AFTER_MS = 300;
+    private static final int QUIET_WAIT_MS = 100;
+    private long lastPacketMs;
+    private int waitMs = 10;
+
     private void run() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY);
         byte[] buf = new byte[2048];
@@ -86,9 +91,17 @@ final class UdpReceiver {
             if (now - lastRegisterMs >= (active ? 1000 : 150)) register(now);
             Reassembler touched = null;
             try {
+                // Pocket XR (battery): the 10 ms wait is for the loss deadlines of frames in flight. With none, and no
+                // packet for a while (a still window sends nothing), waiting longer saves 100 wake-ups a second per
+                // Mac; a packet still ends the wait at once.
+                boolean quiet = now - lastPacketMs > QUIET_AFTER_MS;
+                if (quiet) for (Reassembler r : windows.values()) if (!r.partials.isEmpty()) { quiet = false; break; }
+                int wait = quiet ? QUIET_WAIT_MS : 10;
+                if (wait != waitMs) { waitMs = wait; socket.setSoTimeout(wait); }
                 p.setLength(buf.length);
                 socket.receive(p);
-                touched = handle(buf, p.getLength(), SystemClock.uptimeMillis());
+                lastPacketMs = SystemClock.uptimeMillis();
+                touched = handle(buf, p.getLength(), lastPacketMs);
             } catch (SocketTimeoutException ignored) {
                 // housekeeping below
             } catch (IOException e) {

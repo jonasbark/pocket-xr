@@ -56,7 +56,8 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   phone's usual screen timeout. The glasses' warp also stops checking 100 times a second while it is off.
 - **The Space on the phone draws only when something changes.** It drew the whole screen every refresh, 60 times a
   second, even with nothing moving. It now draws while it is touched and for 3 seconds after, when a window shows
-  something new (at that window's own rate), and once a second otherwise.
+  something new (at that window's own rate), and once a second otherwise. A Mac window's link no longer wakes 100 times
+  a second while its window is still, and no head tracker runs without glasses.
 - **Two Macs at once, and each Mac window says which Mac it is on.** A Mac window's list has Another Mac, which adds a
   Mac rather than replacing the one connected, and the connect page can forget a Mac. Every Mac known connects, each
   over its own link, and the launcher, the Mac view and the bar show both Macs' windows and apps. With two Macs, a Mac
