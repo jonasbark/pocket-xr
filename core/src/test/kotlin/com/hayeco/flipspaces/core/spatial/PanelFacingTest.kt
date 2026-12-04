@@ -38,18 +38,49 @@ class PanelFacingTest {
         assertEquals(-forward.z, side.normal.z, 1e-5f)
     }
 
-    @Test fun fillScreenPutsOneWindowOverTheWholeView() {
-        val view = LocalView.frustum(2480, 2248)
+    private val view = LocalView.frustum(2480, 2248)
+
+    /** [p]'s left, top, right and bottom on the screen, -1 to 1 (up is 1), seen from a view turned to [yaw]. */
+    private fun onScreen(p: SpacePanel, yaw: Float): FloatArray {
+        PanelFacing.yawDeg = yaw
+        val f = Vec3.direction(yaw, 0f)
+        val r = Vec3.direction(yaw + 90f, 0f)
+        val tx = kotlin.math.tan(view.horizontalFovDeg * DEG / 2f)
+        val ty = kotlin.math.tan(view.verticalFovDeg * DEG / 2f)
+        fun sx(v: Vec3) = (v dot r) / (v dot f) / tx
+        fun sy(v: Vec3) = v.y / (v dot f) / ty
+        val c = p.centre
+        val tl = c - p.right * (p.widthM / 2f) + p.up * (p.heightM / 2f)
+        val br = c + p.right * (p.widthM / 2f) - p.up * (p.heightM / 2f)
+        return floatArrayOf(sx(tl), sy(tl), sx(br), sy(br))
+    }
+
+    private fun assertCovers(snap: LocalView.Snap, l: Float, t: Float, r: Float, b: Float, yaw: Float = 20f) {
         val sized = side.copy(appWidthDp = 900f, appHeightDp = 600f, displayAreaDeg2 = 1200f)
-        val f = LocalView.fill(sized, view, 20f)
-        assertEquals(20f, f.yawDeg, 1e-4f)
-        assertEquals(0f, f.pitchDeg, 1e-4f)
-        assertEquals(view.horizontalFovDeg * LocalView.FILL, f.widthDeg, 1e-3f)
-        assertEquals(view.verticalFovDeg * LocalView.FILL, f.heightDeg, 1e-3f)
+        val e = onScreen(LocalView.place(sized, view, yaw, snap), yaw)
+        assertEquals("$snap left", l, e[0], 1e-3f)
+        assertEquals("$snap top", t, e[1], 1e-3f)
+        assertEquals("$snap right", r, e[2], 1e-3f)
+        assertEquals("$snap bottom", b, e[3], 1e-3f)
+    }
+
+    @Test fun fillScreenCoversTheWholeView() {
+        assertCovers(LocalView.Snap.FULL, -1f, 1f, 1f, -1f)
+        val f = LocalView.place(side.copy(appWidthDp = 900f, appHeightDp = 600f, displayAreaDeg2 = 1200f), view, 20f, LocalView.Snap.FULL)
         // Laid out again at the screen's shape, not the app's old size.
         assertEquals(0f, f.appWidthDp, 0f)
         assertEquals(0f, f.appHeightDp, 0f)
         assertEquals(0f, f.displayAreaDeg2, 0f)
-        assertEquals(side.distanceM, f.distanceM, 0f)
+    }
+
+    @Test fun halvesAndCornersMeetEdgeToEdge() {
+        assertCovers(LocalView.Snap.LEFT, -1f, 1f, 0f, -1f)
+        assertCovers(LocalView.Snap.RIGHT, 0f, 1f, 1f, -1f)
+        assertCovers(LocalView.Snap.TOP, -1f, 1f, 1f, 0f)
+        assertCovers(LocalView.Snap.BOTTOM, -1f, 0f, 1f, -1f)
+        assertCovers(LocalView.Snap.TOP_LEFT, -1f, 1f, 0f, 0f)
+        assertCovers(LocalView.Snap.TOP_RIGHT, 0f, 1f, 1f, 0f)
+        assertCovers(LocalView.Snap.BOTTOM_LEFT, -1f, 0f, 0f, -1f)
+        assertCovers(LocalView.Snap.BOTTOM_RIGHT, 0f, 0f, 1f, -1f, yaw = -130f)
     }
 }

@@ -8,5 +8,14 @@
     <string name="local_keyboard">키보드</string>
     <string name="local_windows">창</string>
     <string name="local_fill_screen">화면 채우기</string>
+    <string name="local_snap">스냅</string>
+    <string name="local_snap_left">왼쪽 절반</string>
+    <string name="local_snap_right">오른쪽 절반</string>
+    <string name="local_snap_top">위쪽 절반</string>
+    <string name="local_snap_bottom">아래쪽 절반</string>
+    <string name="local_snap_top_left">왼쪽 위</string>
+    <string name="local_snap_top_right">오른쪽 위</string>
+    <string name="local_snap_bottom_left">왼쪽 아래</string>
+    <string name="local_snap_bottom_right">오른쪽 아래</string>
     <string name="local_shortcut">휴대폰에서 Space</string>
 </resources>

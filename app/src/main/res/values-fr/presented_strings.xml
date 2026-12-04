@@ -8,5 +8,14 @@
     <string name="local_keyboard">Clavier</string>
     <string name="local_windows">Fenêtres</string>
     <string name="local_fill_screen">Remplir l\'écran</string>
+    <string name="local_snap">Ancrer</string>
+    <string name="local_snap_left">Moitié gauche</string>
+    <string name="local_snap_right">Moitié droite</string>
+    <string name="local_snap_top">Moitié haute</string>
+    <string name="local_snap_bottom">Moitié basse</string>
+    <string name="local_snap_top_left">En haut à gauche</string>
+    <string name="local_snap_top_right">En haut à droite</string>
+    <string name="local_snap_bottom_left">En bas à gauche</string>
+    <string name="local_snap_bottom_right">En bas à droite</string>
     <string name="local_shortcut">Space sur le téléphone</string>
 </resources>

@@ -1,5 +1,9 @@
 package com.hayeco.flipspaces.core.spatial
 
+import kotlin.math.atan2
+import kotlin.math.sqrt
+import kotlin.math.tan
+
 /**
  * Unreleased (local mode: the Space on the phone's own screen with no glasses): the phone's projection. The glasses'
  * optics ([GlassesOptics.pictureFrustum]) fit the phone's picture into a glasses panel, which leaves a 2248 x 2480 inner
@@ -12,23 +16,52 @@ object LocalView {
 
     fun frustum(width: Int, height: Int): ViewFrustum = ViewFrustum(width.coerceAtLeast(1), height.coerceAtLeast(1), DIAGONAL_FOV_DEG)
 
-    /** How much of the screen a filled window covers, so its edges stay in sight. */
-    const val FILL = 0.98f
+    /**
+     * Unreleased (local mode): a part of the phone's screen a window can be snapped to, as fractions of the screen
+     * from its top left corner.
+     */
+    enum class Snap(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+        FULL(0f, 0f, 1f, 1f),
+        LEFT(0f, 0f, 0.5f, 1f),
+        RIGHT(0.5f, 0f, 1f, 1f),
+        TOP(0f, 0f, 1f, 0.5f),
+        BOTTOM(0f, 0.5f, 1f, 1f),
+        TOP_LEFT(0f, 0f, 0.5f, 0.5f),
+        TOP_RIGHT(0.5f, 0f, 1f, 0.5f),
+        BOTTOM_LEFT(0f, 0.5f, 0.5f, 1f),
+        BOTTOM_RIGHT(0.5f, 0.5f, 1f, 1f),
+    }
+
+    /** How far in front of the view snapped windows sit: all on one flat plane, so they meet edge to edge. */
+    const val SNAP_DISTANCE_M = PanelLimits.DEFAULT_DISTANCE
 
     /**
-     * Unreleased (local mode's "Fill screen"): [panel] straight ahead of the view at [viewYawDeg], as wide and high as
-     * [FILL] of [frustum], so on the phone one window is the whole screen. The windows are flat and face the view there
-     * ([PanelFacing]), so the angles fill it exactly. The app is laid out again at the screen's shape: its own size is
-     * cleared ([SpacePanel.appWidthDp]).
+     * Unreleased (local mode's Fill screen and snaps): [panel] over [snap]'s part of [frustum], seen from a view
+     * turned to [viewYawDeg]. The windows are flat and face the view there ([PanelFacing]), so every snapped window
+     * lies on the plane [SNAP_DISTANCE_M] ahead, and its direction, distance and angles are worked out from its
+     * rectangle on that plane. The app is laid out again at the new shape: its own size is cleared
+     * ([SpacePanel.appWidthDp]).
      */
-    fun fill(panel: SpacePanel, frustum: ViewFrustum, viewYawDeg: Float): SpacePanel = panel.copy(
-        yawDeg = wrapDegrees(viewYawDeg),
-        pitchDeg = 0f,
-        widthDeg = (frustum.horizontalFovDeg * FILL).coerceIn(PanelLimits.MIN_SIZE_DEG, PanelLimits.MAX_WIDTH_DEG),
-        heightDeg = (frustum.verticalFovDeg * FILL).coerceIn(PanelLimits.MIN_SIZE_DEG, PanelLimits.MAX_HEIGHT_DEG),
-        curve = 0f,
-        appWidthDp = 0f,
-        appHeightDp = 0f,
-        displayAreaDeg2 = 0f,
-    )
+    fun place(panel: SpacePanel, frustum: ViewFrustum, viewYawDeg: Float, snap: Snap): SpacePanel {
+        val d = SNAP_DISTANCE_M
+        // The screen's half width and height on the plane.
+        val halfW = d * tan(frustum.horizontalFovDeg * DEG / 2f)
+        val halfH = d * tan(frustum.verticalFovDeg * DEG / 2f)
+        val x = -halfW + halfW * (snap.left + snap.right)
+        val y = halfH - halfH * (snap.top + snap.bottom)
+        val wM = 2f * halfW * (snap.right - snap.left)
+        val hM = 2f * halfH * (snap.bottom - snap.top)
+        val dist = sqrt(d * d + x * x + y * y)
+        return panel.copy(
+            yawDeg = wrapDegrees(viewYawDeg + atan2(x, d) * RAD),
+            pitchDeg = (atan2(y, sqrt(d * d + x * x)) * RAD).coerceIn(-PanelLimits.MAX_PITCH, PanelLimits.MAX_PITCH),
+            distanceM = dist,
+            widthDeg = PadWindowMath.angleFor(wM, dist).coerceIn(PanelLimits.MIN_SIZE_DEG, PanelLimits.MAX_WIDTH_DEG),
+            heightDeg = PadWindowMath.angleFor(hM, dist).coerceIn(PanelLimits.MIN_SIZE_DEG, PanelLimits.MAX_HEIGHT_DEG),
+            curve = 0f,
+            appWidthDp = 0f,
+            appHeightDp = 0f,
+            displayAreaDeg2 = 0f,
+        )
+    }
 }

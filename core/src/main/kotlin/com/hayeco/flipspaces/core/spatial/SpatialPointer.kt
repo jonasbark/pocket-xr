@@ -796,17 +796,17 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
      * 0.5.17: the arrange actions ([Arrange]) over 0.5 s; a held window is dropped first.
      * [mainId] is Circle's main window (the focused one).
      */
-    /** Unreleased (local mode's "Fill screen"): window [id] eases to fill the view ([LocalView.fill]). */
-    fun fill(layout: SpaceLayout, id: Int): List<SpaceAction> {
+    /** Unreleased (local mode's Fill screen and snaps): window [id] eases to [snap]'s part of the view ([LocalView.place]). */
+    fun snap(layout: SpaceLayout, id: Int, snap: LocalView.Snap): List<SpaceAction> {
         val out = mutableListOf<SpaceAction>()
         if (windowsLocked) {
-            lockedNotice(out, "Fill screen")
+            lockedNotice(out, "Snap ${snap.name.lowercase()}")
             return out
         }
         if (main.grab is Holding) release(main, layout, out, cancel = false)
         val p = latest(layout, out).panel(id) ?: return out
-        tweens[id] = PanelTween(p, LocalView.fill(p, frustum, Angles.of(lastHead.forward).yawDeg), clockMs)
-        out += SpaceAction.Note("fill screen: window $id over ${PadWindowMath.TWEEN_MS} ms")
+        tweens[id] = PanelTween(p, LocalView.place(p, frustum, Angles.of(lastHead.forward).yawDeg, snap), clockMs)
+        out += SpaceAction.Note("snap ${snap.name.lowercase()}: window $id over ${PadWindowMath.TWEEN_MS} ms")
         return out
     }
 

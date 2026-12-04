@@ -8,5 +8,14 @@
     <string name="local_keyboard">Keyboard</string>
     <string name="local_windows">Windows</string>
     <string name="local_fill_screen">Fill screen</string>
+    <string name="local_snap">Snap</string>
+    <string name="local_snap_left">Left half</string>
+    <string name="local_snap_right">Right half</string>
+    <string name="local_snap_top">Top half</string>
+    <string name="local_snap_bottom">Bottom half</string>
+    <string name="local_snap_top_left">Top left</string>
+    <string name="local_snap_top_right">Top right</string>
+    <string name="local_snap_bottom_left">Bottom left</string>
+    <string name="local_snap_bottom_right">Bottom right</string>
     <string name="local_shortcut">Space on phone</string>
 </resources>

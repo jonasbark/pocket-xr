@@ -8,5 +8,14 @@
     <string name="local_keyboard">Tastatur</string>
     <string name="local_windows">Fenster</string>
     <string name="local_fill_screen">Bildschirm füllen</string>
+    <string name="local_snap">Einrasten</string>
+    <string name="local_snap_left">Linke Hälfte</string>
+    <string name="local_snap_right">Rechte Hälfte</string>
+    <string name="local_snap_top">Obere Hälfte</string>
+    <string name="local_snap_bottom">Untere Hälfte</string>
+    <string name="local_snap_top_left">Oben links</string>
+    <string name="local_snap_top_right">Oben rechts</string>
+    <string name="local_snap_bottom_left">Unten links</string>
+    <string name="local_snap_bottom_right">Unten rechts</string>
     <string name="local_shortcut">Space auf dem Handy</string>
 </resources>

@@ -51,8 +51,8 @@ sealed interface SpaceCommand {
     data object TrackpadTouched : SpaceCommand
     data class Remove(val panelId: Int) : SpaceCommand
     data object Recentre : SpaceCommand
-    /** Unreleased (local mode): window [panelId] fills the phone's screen ([com.hayeco.flipspaces.core.spatial.LocalView.fill]). */
-    data class FillView(val panelId: Int) : SpaceCommand
+    /** Unreleased (local mode): window [panelId] fills [snap]'s part of the phone's screen ([com.hayeco.flipspaces.core.spatial.LocalView.place]). */
+    data class SnapView(val panelId: Int, val snap: com.hayeco.flipspaces.core.spatial.LocalView.Snap) : SpaceCommand
     data object ClearLayout : SpaceCommand
     /** Field of view, background or pointer settings changed in SpaceStore. */
     data object SettingsChanged : SpaceCommand

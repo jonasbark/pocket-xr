@@ -8,5 +8,14 @@
     <string name="local_keyboard">Клавиатура</string>
     <string name="local_windows">Окна</string>
     <string name="local_fill_screen">На весь экран</string>
+    <string name="local_snap">Прикрепить</string>
+    <string name="local_snap_left">Левая половина</string>
+    <string name="local_snap_right">Правая половина</string>
+    <string name="local_snap_top">Верхняя половина</string>
+    <string name="local_snap_bottom">Нижняя половина</string>
+    <string name="local_snap_top_left">Вверху слева</string>
+    <string name="local_snap_top_right">Вверху справа</string>
+    <string name="local_snap_bottom_left">Внизу слева</string>
+    <string name="local_snap_bottom_right">Внизу справа</string>
     <string name="local_shortcut">Space на телефоне</string>
 </resources>

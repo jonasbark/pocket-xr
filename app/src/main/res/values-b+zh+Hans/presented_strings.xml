@@ -8,5 +8,14 @@
     <string name="local_keyboard">键盘</string>
     <string name="local_windows">窗口</string>
     <string name="local_fill_screen">填满屏幕</string>
+    <string name="local_snap">贴靠</string>
+    <string name="local_snap_left">左半屏</string>
+    <string name="local_snap_right">右半屏</string>
+    <string name="local_snap_top">上半屏</string>
+    <string name="local_snap_bottom">下半屏</string>
+    <string name="local_snap_top_left">左上角</string>
+    <string name="local_snap_top_right">右上角</string>
+    <string name="local_snap_bottom_left">左下角</string>
+    <string name="local_snap_bottom_right">右下角</string>
     <string name="local_shortcut">在手机上打开 Space</string>
 </resources>

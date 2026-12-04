@@ -2024,6 +2024,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      * position and size are untouched. Never on the test card, which returns before this.
      */
     private fun drawEdgeFade() {
+        // Unreleased (local mode): the fade is for the glasses' optics; on the phone's screen it only dimmed the edges.
+        if (localView) return
         val mode = EdgeFadeSwitch.mode(store)
         val w = viewport.surfaceWidth
         val h = viewport.surfaceHeight
@@ -3446,8 +3448,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             next = next.replace(capped)
         }
         // 0.5.27: a Fit video window saved in another shape opens at 16:9 again ([com.hayeco.flipspaces.core.spatial.VideoFit.keep]).
+        // Unreleased (local mode): not on the phone's screen, where a window keeps the half or corner it was snapped to.
         for (p in next.panels) {
-            if (!appDensity.isVideo(p.packageName)) continue
+            if (localView || !appDensity.isVideo(p.packageName)) continue
             val fitted = com.hayeco.flipspaces.core.spatial.VideoFit.keep(p)
             if (fitted == p) continue
             Log.i(PANEL_TAG, "panel ${p.id} ${p.label}: Fit video is on, so its window opens at 16:9 (%.1f by %.1f degrees, was %.1f by %.1f)".format(java.util.Locale.ROOT, fitted.widthDeg, fitted.heightDeg, p.widthDeg, p.heightDeg))
@@ -4292,7 +4295,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 0.5.27 (Mike: Twitch no longer filled its window): at the release of Mike's own resize, a Fit video window
         // goes back to 16:9 at its height, so its stream fills it edge to edge ([com.hayeco.flipspaces.core.spatial.VideoFit.keep]).
         var next0 = next1
-        if (commit) for (p in next1.panels) {
+        // Unreleased (local mode): not on the phone's screen, where a window keeps the half or corner it was snapped to.
+        if (commit && !localView) for (p in next1.panels) {
             if (!appDensity.isVideo(p.packageName)) continue
             val fitted = com.hayeco.flipspaces.core.spatial.VideoFit.keep(p)
             if (fitted == p) continue
@@ -4432,7 +4436,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     Log.i(PANEL_TAG, "Side by side 3D: 2D while moving ${if (c.on) "on" else "off"}")
                 }
                 is SpaceCommand.Arrange -> apply(pointer.arrange(c.kind, layout, focusedPanelId))
-                is SpaceCommand.FillView -> apply(pointer.fill(layout, c.panelId))
+                is SpaceCommand.SnapView -> apply(pointer.snap(layout, c.panelId, c.snap))
                 is SpaceCommand.TextSize -> textSizeBatch.add(focusedPanelId?.let { panels[it] }?.panel?.packageName, c.steps, c.seq)
                 is SpaceCommand.OpenPreset -> openPreset(c.preset)
                 SpaceCommand.WrapChanged -> syncWrap()

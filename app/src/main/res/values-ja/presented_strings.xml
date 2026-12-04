@@ -8,5 +8,14 @@
     <string name="local_keyboard">キーボード</string>
     <string name="local_windows">ウィンドウ</string>
     <string name="local_fill_screen">全画面表示</string>
+    <string name="local_snap">スナップ</string>
+    <string name="local_snap_left">左半分</string>
+    <string name="local_snap_right">右半分</string>
+    <string name="local_snap_top">上半分</string>
+    <string name="local_snap_bottom">下半分</string>
+    <string name="local_snap_top_left">左上</string>
+    <string name="local_snap_top_right">右上</string>
+    <string name="local_snap_bottom_left">左下</string>
+    <string name="local_snap_bottom_right">右下</string>
     <string name="local_shortcut">スマホで Space</string>
 </resources>

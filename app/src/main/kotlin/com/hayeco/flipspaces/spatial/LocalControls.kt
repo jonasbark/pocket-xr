@@ -8,6 +8,7 @@ import android.text.InputType
 import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.Menu
 import android.view.View
 import android.view.WindowInsets
 import android.view.inputmethod.EditorInfo
@@ -21,6 +22,7 @@ import android.widget.Toast
 import com.hayeco.flipspaces.R
 import com.hayeco.flipspaces.core.pointer.CoverText
 import com.hayeco.flipspaces.core.pointer.TextOp
+import com.hayeco.flipspaces.core.spatial.LocalView.Snap
 
 /**
  * Unreleased (local mode: the Space on the phone, touched directly): the controls the trackpad gives with glasses, as
@@ -95,12 +97,18 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
         choices.forEachIndexed { i, c -> menu.menu.add(0, i, i, c.label) }
         val focused = state.focusedPanelId
         if (focused != null) {
-            menu.menu.add(1, FILL_ITEM, choices.size, R.string.local_fill_screen)
-            menu.menu.add(1, CLOSE_ITEM, choices.size + 1, R.string.spatial_card_close_window)
+            menu.menu.add(1, SNAP_ITEM + Snap.FULL.ordinal, choices.size, R.string.local_fill_screen)
+            // Halves and corners: the focused window beside another, as on a desktop.
+            val snaps = menu.menu.addSubMenu(1, Menu.NONE, choices.size + 1, R.string.local_snap)
+            SNAPS.forEachIndexed { i, (snap, label) -> snaps.add(2, SNAP_ITEM + snap.ordinal, i, label) }
+            menu.menu.add(1, CLOSE_ITEM, choices.size + 2, R.string.spatial_card_close_window)
         }
         menu.setOnMenuItemClickListener { item ->
-            if (item.itemId == FILL_ITEM) {
-                focused?.let { SpaceSession.send(SpaceCommand.FillView(it)) }
+            val snap = Snap.entries.getOrNull(item.itemId - SNAP_ITEM)
+            if (item.hasSubMenu()) {
+                return@setOnMenuItemClickListener false
+            } else if (snap != null) {
+                focused?.let { SpaceSession.send(SpaceCommand.SnapView(it, snap)) }
             } else if (item.itemId == CLOSE_ITEM) {
                 focused?.let { SpaceSession.send(SpaceCommand.Remove(it)) }
             } else {
@@ -242,7 +250,19 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
     private companion object {
         /** The windows menu's Close, after the layouts' indexes. */
         const val CLOSE_ITEM = 1000
-        const val FILL_ITEM = 1001
+        /** Fill screen and the snaps: this plus the snap's ordinal. */
+        const val SNAP_ITEM = 1100
+
+        val SNAPS = listOf(
+            Snap.LEFT to R.string.local_snap_left,
+            Snap.RIGHT to R.string.local_snap_right,
+            Snap.TOP to R.string.local_snap_top,
+            Snap.BOTTOM to R.string.local_snap_bottom,
+            Snap.TOP_LEFT to R.string.local_snap_top_left,
+            Snap.TOP_RIGHT to R.string.local_snap_top_right,
+            Snap.BOTTOM_LEFT to R.string.local_snap_bottom_left,
+            Snap.BOTTOM_RIGHT to R.string.local_snap_bottom_right,
+        )
 
         /** How long the bar stays after the last touch. */
         const val HIDE_MS = 4000L

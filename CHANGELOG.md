@@ -14,9 +14,11 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   focused one), the keyboard and Close. A window's own text field brings up the phone's keyboard directly; the
   keyboard button opens a text field for the launcher's search and for apps that do not ask for it. The Space opened
   on the phone with no glasses also takes over a Space Android brought back on the phone's screen after an update.
-- **The Space on the phone is flat, and one window can fill it.** On the phone the windows face the screen straight
-  on, with no tilt or curve. Windows has Fill screen, which makes the focused window as big as the screen and lays the
-  app out again at the screen's shape. The bar fades out a few seconds after the last touch, and any touch brings it
+- **The Space on the phone is flat, and windows snap to its halves and corners.** On the phone the windows face the
+  screen straight on, with no tilt or curve, and the glasses' faded edges are gone. Windows has Fill screen, which
+  makes the focused window as big as the screen, and Snap, which puts it in the left, right, top or bottom half or in
+  a corner, edge to edge with the others; the app is laid out again at its new shape (Fit video does not force 16:9
+  there). The bar fades out a few seconds after the last touch, and any touch brings it
   back. Press and hold Pocket XR's icon for Space on phone, which opens the Space on the phone directly.
 - **Glasses a phone only mirrors to now get the Space.** Some phones, such as the Oppo Find N5 on ColorOS, only
   ever mirror their screen to the glasses and refuse any app there, so Pocket XR showed the mirroring card and nothing

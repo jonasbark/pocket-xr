@@ -8,5 +8,14 @@
     <string name="local_keyboard">Teclado</string>
     <string name="local_windows">Janelas</string>
     <string name="local_fill_screen">Preencher o ecrã</string>
+    <string name="local_snap">Encaixar</string>
+    <string name="local_snap_left">Metade esquerda</string>
+    <string name="local_snap_right">Metade direita</string>
+    <string name="local_snap_top">Metade superior</string>
+    <string name="local_snap_bottom">Metade inferior</string>
+    <string name="local_snap_top_left">Canto superior esquerdo</string>
+    <string name="local_snap_top_right">Canto superior direito</string>
+    <string name="local_snap_bottom_left">Canto inferior esquerdo</string>
+    <string name="local_snap_bottom_right">Canto inferior direito</string>
     <string name="local_shortcut">Space no telemóvel</string>
 </resources>
