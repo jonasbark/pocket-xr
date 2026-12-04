@@ -13,6 +13,7 @@
     <string name="mac_no_windows">Mac 尚未分享任何視窗。在 Mac 上開啟一個視窗，就會顯示在這裡。</string>
     <string name="mac_other_mac">其他 Mac</string>
     <string name="mac_forget">忘記 %1$s</string>
+    <string name="mac_close_on_mac">在 %1$s 上關閉</string>
     <string name="mac_waiting_for_app">正在 Mac 上啟動 %1$s… 視窗開啟後會顯示在這裡。</string>
     <string name="local_mac">Mac</string>
 </resources>

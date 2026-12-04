@@ -148,7 +148,22 @@ class LocalControls(context: Context, tag: String, back: () -> Unit) : FrameLayo
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
     }
-    private val dockScroll = android.widget.HorizontalScrollView(context).apply {
+    /**
+     * Unreleased (Jonas: "long clicking an app in the bottom bar should allow closing the app"): a finger on the bar's
+     * icons. The icons are not rebuilt meanwhile, nor while their menu is open: a Mac that lists its windows again every
+     * few seconds rebuilt them under the finger, and the long press never came.
+     */
+    private var dockHeld = false
+
+    private val dockScroll = object : android.widget.HorizontalScrollView(context) {
+        override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean {
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> dockHeld = true
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> { dockHeld = false; post { refreshDock() } }
+            }
+            return super.dispatchTouchEvent(e)
+        }
+    }.apply {
         isHorizontalScrollBarEnabled = false
         addView(dock)
     }
@@ -173,6 +188,7 @@ class LocalControls(context: Context, tag: String, back: () -> Unit) : FrameLayo
 
     /** One icon per window, rebuilt only when the windows, their focus or the Mac's change. */
     private fun refreshDock() {
+        if (dockHeld || menuOpen) return
         val state = SpaceSession.state.value
         val shownMac = mac.shown.values.toSet()
         val macFree = if (mac.connected) mac.windows.filter { it.id !in shownMac } else emptyList()
@@ -193,7 +209,8 @@ class LocalControls(context: Context, tag: String, back: () -> Unit) : FrameLayo
             LinearLayout.LayoutParams(dp(1), dp(28)).apply { marginStart = dp(6); marginEnd = dp(6) })
         for (w in macFree) {
             val label = "${context.getString(R.string.mac_window_title)}: ${w.label}"
-            dock.addView(dockIcon(macIcon(w.bundle), label, running = false, focused = false, mac = tags[w.mac].orEmpty(), onLong = null) {
+            dock.addView(dockIcon(macIcon(w.bundle), label, running = false, focused = false, mac = tags[w.mac].orEmpty(),
+                onLong = { v -> macCloseMenu(v, w) }) {
                 SpaceSession.send(SpaceCommand.OpenMacWindow(w.id))
             })
         }
@@ -245,7 +262,18 @@ class LocalControls(context: Context, tag: String, back: () -> Unit) : FrameLayo
         val menu = android.widget.PopupMenu(android.view.ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault), anchor)
         menu.menu.add(0, CLOSE_ITEM, 0, R.string.spatial_card_close_window)
         menu.setOnMenuItemClickListener { SpaceSession.send(SpaceCommand.Remove(panelId)); true }
-        menu.setOnDismissListener { menuOpen = false; touched() }
+        menu.setOnDismissListener { menuOpen = false; touched(); refreshDock() }
+        menuOpen = true
+        menu.show()
+    }
+
+    /** Long press on a Mac window the Space does not show: Close, which closes it on its Mac. */
+    private fun macCloseMenu(anchor: View, w: com.hayeco.flipspaces.core.mac.MacWindowInfo) {
+        val menu = android.widget.PopupMenu(android.view.ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault), anchor)
+        val where = mac.mac(w.mac)?.name ?: w.macName
+        menu.menu.add(0, CLOSE_ITEM, 0, context.getString(R.string.mac_close_on_mac, com.hayeco.flipspaces.core.mac.MacNames.short(where)))
+        menu.setOnMenuItemClickListener { com.hayeco.flipspaces.mac.MacLinkService.closeWindow(context, w.id); true }
+        menu.setOnDismissListener { menuOpen = false; touched(); refreshDock() }
         menuOpen = true
         menu.show()
     }

@@ -21,6 +21,10 @@ class MacLinkService : Service() {
 
     /** Unreleased (Mac apps in the launcher): the Space asks for a Mac app to start ([launch]). */
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_CLOSE) intent.getIntExtra(EXTRA_WINDOW, -1).takeIf { it >= 0 }?.let {
+            Log.i(MacLink.TAG, "closing Mac window $it, asked from the bar")
+            MacLink.closeWindow(it)
+        }
         if (intent?.action == ACTION_LAUNCH) intent.getStringExtra(EXTRA_BUNDLE)?.let { MacLink.launch(intent.getIntExtra(EXTRA_MAC, 0), it) }
         return START_NOT_STICKY
     }
@@ -44,6 +48,14 @@ class MacLinkService : Service() {
         private const val ACTION_LAUNCH = "com.hayeco.flipspaces.mac.LAUNCH"
         private const val EXTRA_BUNDLE = "bundle"
         private const val EXTRA_MAC = "mac"
+        private const val ACTION_CLOSE = "com.hayeco.flipspaces.mac.CLOSE"
+        private const val EXTRA_WINDOW = "window"
+
+        /** Unreleased (the bar's long press): closes Mac window [id] (a phone id) on its Mac. */
+        fun closeWindow(context: Context, id: Int) {
+            runCatching { context.startService(Intent(context, MacLinkService::class.java).setAction(ACTION_CLOSE).putExtra(EXTRA_WINDOW, id)) }
+                .onFailure { Log.w(MacLink.TAG, "Mac window $id could not be closed: ${it.message}") }
+        }
 
         /** Starts the Mac app [bundle] on Mac [mac] ([com.hayeco.flipspaces.core.mac.MacIds]; the links live in the Mac windows' process). */
         fun launch(context: Context, mac: Int, bundle: String) {
