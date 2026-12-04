@@ -2,6 +2,14 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+- **Glasses a phone only mirrors to now get the Space.** Some phones, such as the Oppo Find N5 on ColorOS, only
+  ever mirror their screen to the glasses and refuse any app there, so Pocket XR showed the mirroring card and nothing
+  else. Pocket XR now opens the Space on the phone and draws it on the glasses in a Presentation, which these phones
+  allow, with the trackpad on the phone over it. Keep Pocket XR in front on the phone: going Home stops the Space,
+  as the Presentation belongs to it. Tried on the emulator with a presentation display; not yet tried on the Find N5.
+
 ## 1.6.63: Steadier hand tracking, VITURE Pro 2 head tracking, and a curved Immersive screen
 
 - **Hand tracking is steadier and pinches press when they should.** Reported by tester MrPopkorn: with windows open
