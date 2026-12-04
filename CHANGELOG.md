@@ -25,7 +25,7 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   listed, or an address is typed; then the Mac's windows are listed, and the one picked comes back the next time.
   Each press opens another, up to eight, all over one link to the Mac. The Mac window takes the shape of its window in
   the Space. A tap clicks, a moving finger scrolls, a held finger drags; a mouse clicks, right-clicks and scrolls; a
-  keyboard types, with Ctrl as Cmd. Back goes to the Mac's window list. Not yet tried on a phone.
+  keyboard types, with Ctrl as Cmd. Back goes to the Mac's window list. Tried on an Oppo Find N5 with a MacBook Pro.
 - **Glasses a phone only mirrors to now get the Space.** Some phones, such as the Oppo Find N5 on ColorOS, only
   ever mirror their screen to the glasses and refuse any app there, so Pocket XR showed the mirroring card and nothing
   else. Pocket XR now opens the Space on the phone and draws it on the glasses in a Presentation, which these phones
