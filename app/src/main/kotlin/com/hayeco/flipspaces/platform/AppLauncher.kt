@@ -116,6 +116,9 @@ object AppLauncher {
         val intent = Intent(context, SpaceActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra(SpaceActivity.EXTRA_LOCAL, true)
+        // With no Space up, Android would first make one from the Space's old task (not local, which caps and saves the
+        // windows for the glasses) and only then hand it this start: the old task goes, so it is made local at once.
+        if (!com.hayeco.flipspaces.spatial.SpaceSession.active) intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val options = ActivityOptions.makeBasic().setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY)
         val failure = start(context, intent, options)
         if (failure == null) Log.i(TAG, "local mode: the Space opens on the phone's screen ($why)") else Log.w(TAG, "local mode: the Space would not open on the phone ($why): ${failure.message}")

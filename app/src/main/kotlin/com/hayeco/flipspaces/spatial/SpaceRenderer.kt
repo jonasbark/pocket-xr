@@ -956,6 +956,16 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
 
     /** Unreleased (local mode): drawn on the phone's own screen, with its own projection. Set by the Space before its first frame. */
     @Volatile var localView = false
+        set(value) {
+            field = value
+            // The view turned where it was left, so snapped windows are back in their halves and corners.
+            if (value) manualYaw = store.localViewYaw
+        }
+
+    /** Unreleased (local mode): keeps where the view is turned ([SpaceStore.localViewYaw]). */
+    fun saveLocalView() {
+        if (localView) store.localViewYaw = manualYaw
+    }
 
     private var canvasPose: Quat? = null
     @Volatile private var canvasRecentre = false
@@ -3440,6 +3450,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private fun capReopened() {
         if (reopenCapped) return
         reopenCapped = true
+        // Unreleased (local mode): a window on the phone is at most the screen, and a snapped one keeps its half or corner.
+        if (localView) return
         var next = layout
         for (p in layout.panels) {
             val (capped, why) = com.hayeco.flipspaces.core.spatial.ReopenCap.cap(p, wideView.isOn(p.packageName), appDensity.smallestDp(p.packageName))
@@ -4311,6 +4323,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // through the gate while it goes on (live), and once more at the release's commit.
         // 1.6.63: while Immersive runs, each window it moved is saved as it was before it (the movie's own size and curve).
         if (commit) store.saveLayout(immersive.home(next))
+        if (commit) saveLocalView()
         for (p in panels.values) {
             if (!commit && p.displayId == null) continue
             // 0.5.21: the app's own size in the window's shape, with Wide view's

@@ -291,6 +291,14 @@ class SpaceStore(context: Context) {
         get() = prefs.getFloat(KEY_IPD, com.hayeco.flipspaces.core.spatial.StereoLayout.DEFAULT_IPD_MM)
         set(value) = prefs.edit().putFloat(KEY_IPD, value.coerceIn(com.hayeco.flipspaces.core.spatial.StereoLayout.MIN_IPD_MM, com.hayeco.flipspaces.core.spatial.StereoLayout.MAX_IPD_MM)).apply()
 
+    /**
+     * Unreleased (local mode): where the view on the phone's screen was turned, degrees, so windows snapped to its halves
+     * and corners are back in them after a restart.
+     */
+    var localViewYaw: Float
+        get() = prefs.getFloat(KEY_LOCAL_VIEW_YAW, 0f).takeIf { it.isFinite() } ?: 0f
+        set(value) = prefs.edit().putFloat(KEY_LOCAL_VIEW_YAW, value).apply()
+
     /** 1.2.2: the focused window's glow, 0 (off) to 100 % (the look it always had) ([com.hayeco.flipspaces.core.spatial.WindowGlow]). */
     var windowGlowPercent: Int
         get() = com.hayeco.flipspaces.core.spatial.WindowGlow.clamp(prefs.getInt(KEY_WINDOW_GLOW, com.hayeco.flipspaces.core.spatial.WindowGlow.DEFAULT_PERCENT))
@@ -954,6 +962,7 @@ class SpaceStore(context: Context) {
         private const val KEY_PLAIN_DISPLAY = "plain_display"
         private const val KEY_PLAIN_DISPLAY_GAVE_UP = "plain_display_gave_up"
         private const val KEY_WINDOW_GLOW = "window_glow_122"
+        private const val KEY_LOCAL_VIEW_YAW = "local_view_yaw"
         private const val KEY_WINDOW_GLOW_COLOR = "window_glow_color_122"
         private const val KEY_READABILITY = "readability"
         private const val KEY_WALLPAPER = "wallpaper"

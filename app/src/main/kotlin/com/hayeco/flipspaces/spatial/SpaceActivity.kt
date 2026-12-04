@@ -1095,6 +1095,7 @@ class SpaceActivity : Activity() {
         main.removeCallbacks(settleWithoutHold)
         main.removeCallbacks(pollKeyboard)
         localKeyboard?.show(false)
+        if (local) renderer.saveLocalView()
         main.removeCallbacks(askOnScreen)
         checkingStage = null
         // Nothing of the Space covers the glasses while it is not in front.
