@@ -184,4 +184,12 @@ class MacSharedTest {
         assertEquals(pro, MacWindowMatch.find(MacSlotChoice("com.apple.Notes", "List"), listOf(pro, air), emptySet()))
         org.junit.Assert.assertNull(MacWindowMatch.find(MacSlotChoice("com.apple.Notes", "List", 1), listOf(pro), emptySet()))
     }
+
+    @Test
+    fun anAgentIdTooBigForAPhoneIdIsRefused() {
+        org.junit.Assert.assertFalse(MacIds.fits(MacIds.SPAN))
+        org.junit.Assert.assertFalse(MacIds.fits(-1))
+        assertTrue(MacIds.fits(MacIds.SPAN - 1))
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { MacIds.phoneId(0, MacIds.SPAN + 5) }
+    }
 }

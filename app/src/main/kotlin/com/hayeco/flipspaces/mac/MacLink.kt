@@ -226,8 +226,10 @@ object MacLink {
         override fun onWindows(c: Connection, json: String) {
             val list = runCatching {
                 val arr = JSONArray(json)
-                (0 until arr.length()).map { i ->
+                (0 until arr.length()).mapNotNull { i ->
                     val o = arr.getJSONObject(i)
+                    // An id a phone id cannot hold would land on another Mac's windows: left out.
+                    if (!MacIds.fits(o.getInt("id"))) return@mapNotNull null
                     saveIcon(o.optString("bundle"), o.optString("icon"))
                     MacWindowInfo(MacIds.phoneId(index, o.getInt("id")), o.optString("app"), o.optString("bundle"), o.optString("title"),
                         o.optDouble("w", 1200.0).toFloat(), o.optDouble("h", 800.0).toFloat(), index, name)
@@ -251,14 +253,17 @@ object MacLink {
         }
 
         override fun onConfig(c: Connection, id: Int, pixelW: Int, pixelH: Int, pointW: Float, pointH: Float, codec: Int) {
+            if (!MacIds.fits(id)) return
             sinks[MacIds.phoneId(index, id)]?.onConfig(pixelW, pixelH, pointW, pointH, codec)
         }
 
         override fun onFrame(c: Connection, id: Int, keyframe: Boolean, ptsUs: Long, data: ByteArray, offset: Int, length: Int) {
+            if (!MacIds.fits(id)) return
             sinks[MacIds.phoneId(index, id)]?.onFrame(keyframe, ptsUs, data, offset, length)
         }
 
         override fun onClosed(c: Connection, id: Int) {
+            if (!MacIds.fits(id)) return
             Log.i(TAG, "window $id of $name closed")
             sinks.remove(MacIds.phoneId(index, id))?.onClosed()
         }

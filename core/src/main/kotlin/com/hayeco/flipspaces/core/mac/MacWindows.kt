@@ -39,7 +39,13 @@ data class MacInfo(val index: Int, val name: String, val connected: Boolean) {
 object MacIds {
     const val SPAN = 100_000_000
 
-    fun phoneId(mac: Int, agentId: Int): Int = mac * SPAN + agentId
+    /** Whether an agent's window id fits a phone id; one that does not would land on another Mac's windows. */
+    fun fits(agentId: Int): Boolean = agentId in 0 until SPAN
+
+    fun phoneId(mac: Int, agentId: Int): Int {
+        require(fits(agentId)) { "agent window id $agentId out of range" }
+        return mac * SPAN + agentId
+    }
     fun macOf(phoneId: Int): Int = phoneId / SPAN
     fun agentId(phoneId: Int): Int = phoneId % SPAN
 }
