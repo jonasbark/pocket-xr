@@ -113,6 +113,35 @@ class SpaceActivity : Activity() {
     private fun spaceDisplay(): Display? =
         if (presented) presentation?.display ?: getSystemService(DisplayManager::class.java)?.getDisplay(presentedOn) else display
 
+    /**
+     * Unreleased (local mode): opened on the phone's own screen with no glasses ([EXTRA_LOCAL]). The Space is drawn in
+     * its window and touched directly ([com.hayeco.flipspaces.core.pointer.LocalTouch]); no trackpad opens over it.
+     */
+    var local = false
+        private set
+
+    /** Unreleased (local mode): the touches on the GL view. */
+    private val localTouch = com.hayeco.flipspaces.core.pointer.LocalTouch()
+
+    /** Unreleased (local mode): a touch on the Space's window, a mouse's events left to [com.hayeco.flipspaces.pointer.MouseRoute]. */
+    private fun localTouchEvent(v: View, e: android.view.MotionEvent): Boolean {
+        if (com.hayeco.flipspaces.pointer.MouseRoute.onMotion(e)) return true
+        val w = v.width.toFloat()
+        val h = v.height.toFloat()
+        val i = e.actionIndex
+        val signals = when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_POINTER_DOWN ->
+                localTouch.down(e.getPointerId(i), e.getX(i), e.getY(i), w, h)
+            android.view.MotionEvent.ACTION_MOVE ->
+                localTouch.move((0 until e.pointerCount).associate { e.getPointerId(it) to (e.getX(it) to e.getY(it)) })
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_POINTER_UP -> localTouch.up(e.getPointerId(i))
+            android.view.MotionEvent.ACTION_CANCEL -> localTouch.cancel()
+            else -> emptyList()
+        }
+        signals.forEach { SpaceSession.submit(it) }
+        return true
+    }
+
     /** Unreleased: the display id the Space is drawn on ([runningOn]). */
     val drawnOn: Int? get() = PresentedSpace.drawnOn(display?.displayId, presentedOn)
 
@@ -201,6 +230,13 @@ class SpaceActivity : Activity() {
             ?: intent?.getIntExtra(EXTRA_PRESENT_ON, PresentedSpace.NONE) ?: PresentedSpace.NONE
         if (presented && !presentOnGlasses()) return
         if (!presented) setContentView(view)
+        // Unreleased: local mode, asked for by the intent (or kept by a re-created Space); never with a Presentation.
+        local = !presented && (savedInstanceState?.getBoolean(KEY_LOCAL) ?: intent?.getBooleanExtra(EXTRA_LOCAL, false) ?: false)
+        if (local) {
+            renderer.localView = true
+            view.setOnTouchListener(::localTouchEvent)
+            Log.i(MODE_TAG, "local mode: the Space is drawn on the phone's display ${display?.displayId} and touched there; no trackpad over it")
+        }
         hideBars()
         // 1.6.3 (Mike's Play fold test: Recent apps brought the Space's task to the phone, and Android re-created it there
         // because the glasses' colour mode differs; the new one took the phone for where it was opened and stayed): a
@@ -227,6 +263,7 @@ class SpaceActivity : Activity() {
         super.onSaveInstanceState(outState)
         outState.putInt(KEY_OPENED_ON, openedOn)
         outState.putInt(KEY_PRESENTED_ON, presentedOn)
+        outState.putBoolean(KEY_LOCAL, local)
     }
 
     /**
@@ -1754,6 +1791,10 @@ class SpaceActivity : Activity() {
         /** 1.6.3: the display the Space was opened on, kept across a re-creation (onSaveInstanceState). */
         private const val KEY_OPENED_ON = "opened_on"
         private const val KEY_PRESENTED_ON = "presented_on"
+        private const val KEY_LOCAL = "local"
+
+        /** Unreleased: local mode, the Space on the phone's own screen with no glasses, touched directly. */
+        const val EXTRA_LOCAL = "com.hayeco.flipspaces.extra.LOCAL"
 
         /** Unreleased: Presentation mode ([PresentedSpace]): the glasses display to draw the Space on from the phone. */
         const val EXTRA_PRESENT_ON = "com.hayeco.flipspaces.extra.PRESENT_ON"

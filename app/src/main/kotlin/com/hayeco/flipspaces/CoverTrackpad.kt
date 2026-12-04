@@ -52,7 +52,10 @@ object CoverTrackpad {
 
     private val spaceListener: (Boolean) -> Unit = { active ->
         main.post {
-            if (active) {
+            if (active && SpaceActivity.alive()?.local == true) {
+                // Unreleased (local mode): the Space is on the phone's screen and touched there; no trackpad over it.
+                Log.i(TAG, "the Space started in local mode on the phone: no trackpad is opened")
+            } else if (active) {
                 apply(handover.spaceStarted(reading(), place(), SystemClock.uptimeMillis()))
             } else {
                 handover.spaceEnded()

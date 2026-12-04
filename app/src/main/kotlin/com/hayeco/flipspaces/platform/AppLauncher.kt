@@ -87,6 +87,11 @@ object AppLauncher {
      * moved its held task back into the DeX Desk in Mike's 0.5.1 log.
      */
     fun openSpace(context: Context, displayId: Int): LaunchFailure? {
+        // Unreleased: a Space open in local mode on the phone gives way to the glasses.
+        SpaceActivity.alive()?.takeIf { it.local && displayId != android.view.Display.DEFAULT_DISPLAY }?.let {
+            Log.i(TAG, "the Space in local mode closes: the glasses on display $displayId get it")
+            it.finish()
+        }
         val running = SpaceActivity.runningOn(displayId)
         // Unreleased: a presented Space is on the phone's screen; starting it again brings its task (and trackpad) forward.
         if (running?.presented == true) return openPresented(context, displayId, "asked to open again")
@@ -100,6 +105,20 @@ object AppLauncher {
         if (failure.kind == FailureKind.DISPLAY_DENIED && presentsSpace(context, displayId, refused = true)) {
             return openPresented(context, displayId, "Android refused the Space there: ${failure.message}")
         }
+        return failure
+    }
+
+    /**
+     * Unreleased (local mode): the Space on the phone's own screen, with no glasses, touched directly
+     * ([SpaceActivity.EXTRA_LOCAL]). A Space already up comes to the front.
+     */
+    fun openLocal(context: Context, why: String): LaunchFailure? {
+        val intent = Intent(context, SpaceActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(SpaceActivity.EXTRA_LOCAL, true)
+        val options = ActivityOptions.makeBasic().setLaunchDisplayId(android.view.Display.DEFAULT_DISPLAY)
+        val failure = start(context, intent, options)
+        if (failure == null) Log.i(TAG, "local mode: the Space opens on the phone's screen ($why)") else Log.w(TAG, "local mode: the Space would not open on the phone ($why): ${failure.message}")
         return failure
     }
 

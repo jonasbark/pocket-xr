@@ -4,6 +4,11 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 
 ## Unreleased
 
+- **The Space on the phone itself, no glasses needed.** With no glasses plugged in, the trackpad's Home button opens
+  the Space on the phone's own screen, drawn with the phone's own view so windows sit in it with room around them.
+  Touch it directly: one finger taps, drags windows by their bar and scrolls inside apps, two fingers scroll, pinch
+  or, over empty space, turn the view, and a two finger tap is a right click. Plugging in glasses moves the Space to
+  them. Tried on an Oppo Find N5.
 - **Glasses a phone only mirrors to now get the Space.** Some phones, such as the Oppo Find N5 on ColorOS, only
   ever mirror their screen to the glasses and refuse any app there, so Pocket XR showed the mirroring card and nothing
   else. Pocket XR now opens the Space on the phone and draws it on the glasses in a Presentation, which these phones

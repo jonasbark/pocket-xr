@@ -953,6 +953,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      * from [canvasPose], the head's pose when it began, with every window at its saved place. Recentre brings it round.
      */
     private var ultrawide = false
+
+    /** Unreleased (local mode): drawn on the phone's own screen, with its own projection. Set by the Space before its first frame. */
+    @Volatile var localView = false
+
     private var canvasPose: Quat? = null
     @Volatile private var canvasRecentre = false
 
@@ -970,7 +974,12 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 0.5.26: the projection is the glasses' screen in this mode, so 2D uses their full field of view.
         val sbs = stereo == StereoMode.SIDE_BY_SIDE
         val screen = store.screen(sbs)
-        frustum = if (ultrawide) store.optics(false).ultrawideFrustum(next.surfaceWidth, next.surfaceHeight) else next.frustum(store.optics(sbs), stereo)
+        frustum = when {
+            // Unreleased (local mode): the phone's whole screen is the view ([com.hayeco.flipspaces.core.spatial.LocalView]).
+            localView -> com.hayeco.flipspaces.core.spatial.LocalView.frustum(next.surfaceWidth, next.surfaceHeight)
+            ultrawide -> store.optics(false).ultrawideFrustum(next.surfaceWidth, next.surfaceHeight)
+            else -> next.frustum(store.optics(sbs), stereo)
+        }
         pointer.frustum = frustum
         // 1.6.34 (Mike: fit every glasses): the launcher fits the view in every mode, not only Steady mode's canvas.
         xr.fitViewHeightDeg = frustum.verticalFovDeg

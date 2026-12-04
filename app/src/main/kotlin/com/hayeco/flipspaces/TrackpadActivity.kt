@@ -816,7 +816,15 @@ open class TrackpadActivity : Activity(), PadHost {
 
     override fun homeDown() = send(home.down(SystemClock.uptimeMillis()))
 
-    override fun homeUp() = send(home.up(SystemClock.uptimeMillis()))
+    override fun homeUp() {
+        val signals = home.up(SystemClock.uptimeMillis())
+        // Unreleased (local mode): with no Space and no glasses, Home opens the Space on this phone's screen.
+        if (!SpaceSession.active && GlassesAutoOpen.glassesDisplayId() == null && signals.any { it == PadSignal.Home(HomeEvent.CLICK) }) {
+            com.hayeco.flipspaces.platform.AppLauncher.openLocal(this, "the trackpad's Home with no glasses")?.let { screen.showToast(it.message) }
+            return
+        }
+        send(signals)
+    }
 
     /** Every 30 ms while in front: the long presses, the unlock hold, the Space's buzzes, the gesture state and the status. */
     private val ticker = object : Runnable {
