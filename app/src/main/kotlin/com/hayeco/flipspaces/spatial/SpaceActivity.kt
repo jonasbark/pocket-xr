@@ -1036,7 +1036,9 @@ class SpaceActivity : Activity() {
         // 0.5.12: vsyncs for the late draw.
         vsync?.stop()
         vsync = VsyncSource({ glassesPeriodNs }, { presentationDeadlineNs }).also {
-            it.start()
+            // Unreleased (battery): on the phone's screen frames come when something changes ([SpaceWake]), so there is
+            // no late draw to time: no vsync callback every refresh (3 % of a core on an Oppo Find N5, all session).
+            if (!local) it.start()
             renderer.vsyncs = it.samples
         }
         // 0.5.9: the plain display session's Space is checked whatever the hold does.
