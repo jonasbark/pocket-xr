@@ -7,4 +7,6 @@
     <string name="presented_close_space">關閉 Space</string>
     <string name="local_keyboard">鍵盤</string>
     <string name="local_windows">視窗</string>
+    <string name="local_fill_screen">填滿螢幕</string>
+    <string name="local_shortcut">在手機上開啟 Space</string>
 </resources>

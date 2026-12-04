@@ -11,4 +11,24 @@ object LocalView {
     const val DIAGONAL_FOV_DEG = 90f
 
     fun frustum(width: Int, height: Int): ViewFrustum = ViewFrustum(width.coerceAtLeast(1), height.coerceAtLeast(1), DIAGONAL_FOV_DEG)
+
+    /** How much of the screen a filled window covers, so its edges stay in sight. */
+    const val FILL = 0.98f
+
+    /**
+     * Unreleased (local mode's "Fill screen"): [panel] straight ahead of the view at [viewYawDeg], as wide and high as
+     * [FILL] of [frustum], so on the phone one window is the whole screen. The windows are flat and face the view there
+     * ([PanelFacing]), so the angles fill it exactly. The app is laid out again at the screen's shape: its own size is
+     * cleared ([SpacePanel.appWidthDp]).
+     */
+    fun fill(panel: SpacePanel, frustum: ViewFrustum, viewYawDeg: Float): SpacePanel = panel.copy(
+        yawDeg = wrapDegrees(viewYawDeg),
+        pitchDeg = 0f,
+        widthDeg = (frustum.horizontalFovDeg * FILL).coerceIn(PanelLimits.MIN_SIZE_DEG, PanelLimits.MAX_WIDTH_DEG),
+        heightDeg = (frustum.verticalFovDeg * FILL).coerceIn(PanelLimits.MIN_SIZE_DEG, PanelLimits.MAX_HEIGHT_DEG),
+        curve = 0f,
+        appWidthDp = 0f,
+        appHeightDp = 0f,
+        displayAreaDeg2 = 0f,
+    )
 }

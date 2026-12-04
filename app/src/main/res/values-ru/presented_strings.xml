@@ -7,4 +7,6 @@
     <string name="presented_close_space">Закрыть Space</string>
     <string name="local_keyboard">Клавиатура</string>
     <string name="local_windows">Окна</string>
+    <string name="local_fill_screen">На весь экран</string>
+    <string name="local_shortcut">Space на телефоне</string>
 </resources>

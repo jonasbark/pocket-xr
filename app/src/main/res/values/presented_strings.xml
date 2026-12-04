@@ -7,4 +7,6 @@
     <string name="presented_close_space">Close the Space</string>
     <string name="local_keyboard">Keyboard</string>
     <string name="local_windows">Windows</string>
+    <string name="local_fill_screen">Fill screen</string>
+    <string name="local_shortcut">Space on phone</string>
 </resources>

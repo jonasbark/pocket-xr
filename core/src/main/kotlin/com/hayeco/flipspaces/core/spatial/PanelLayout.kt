@@ -44,10 +44,14 @@ data class SpacePanel(
     val centreDir: Vec3 get() = Vec3.direction(yawDeg, pitchDeg)
     val centre: Vec3 get() = centreDir * distanceM
 
-    /** Faces the user; right stays horizontal, so panels never roll. */
-    val normal: Vec3 get() = -centreDir
-    val right: Vec3 get() = (centreDir cross Vec3.UP).let { if (it.length < 1e-6f) Vec3.RIGHT else it.normalized() }
-    val up: Vec3 get() = right cross centreDir
+    /**
+     * Faces the user; right stays horizontal, so panels never roll. Unreleased: in local mode it faces the view's
+     * forward direction instead ([PanelFacing]), so it is seen straight on, not at an angle.
+     */
+    private val facing: Vec3 get() = PanelFacing.forward() ?: centreDir
+    val normal: Vec3 get() = -facing
+    val right: Vec3 get() = (facing cross Vec3.UP).let { if (it.length < 1e-6f) Vec3.RIGHT else it.normalized() }
+    val up: Vec3 get() = right cross facing
 
     val widthM: Float get() = 2f * distanceM * tan(widthDeg * DEG / 2f)
     val heightM: Float get() = 2f * distanceM * tan(heightDeg * DEG / 2f)

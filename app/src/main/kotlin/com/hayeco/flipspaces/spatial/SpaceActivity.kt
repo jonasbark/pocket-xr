@@ -135,6 +135,8 @@ class SpaceActivity : Activity() {
 
     private fun localTouchEvent(v: View, e: android.view.MotionEvent): Boolean {
         if (com.hayeco.flipspaces.pointer.MouseRoute.onMotion(e)) return true
+        // A touch brings the bar back for a while ([LocalControls.touched]).
+        if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) localKeyboard?.touched()
         val w = v.width.toFloat()
         val h = v.height.toFloat()
         val i = e.actionIndex
@@ -1703,6 +1705,8 @@ class SpaceActivity : Activity() {
     }
 
     override fun onDestroy() {
+        // Unreleased: a local Space's flat windows end with it ([com.hayeco.flipspaces.core.spatial.PanelFacing]).
+        if (local) com.hayeco.flipspaces.core.spatial.PanelFacing.yawDeg = null
         main.removeCallbacks(protectedCheck)
         protectedOver = null
         SpaceSession.protectedOver = null

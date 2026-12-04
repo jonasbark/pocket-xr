@@ -30,6 +30,9 @@ import com.hayeco.flipspaces.core.pointer.TextOp
  * The keyboard button, or the launcher's search card pressed in the Space ([SpaceSession.keyboardWanted]), opens a
  * text field above the phone's keyboard in place of the bar. Typed text goes through [SpaceTypist]: into the launcher's
  * search at once, or to the focused window on Enter.
+ *
+ * The bar fades out [HIDE_MS] after the last touch, so a window filling the screen is not covered, and any touch on the
+ * screen brings it back.
  */
 class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -> Unit) : FrameLayout(context) {
     private val typist = SpaceTypist(tag) { Toast.makeText(context, R.string.pad_cannot_type, Toast.LENGTH_SHORT).show() }
@@ -52,7 +55,33 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
             null,
             GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) },
         )
-        setOnClickListener { onClick(it) }
+        setOnClickListener {
+            touched()
+            onClick(it)
+        }
+    }
+
+    private var menuOpen = false
+
+    private val hide = Runnable { if (!open && !menuOpen) fade(false) }
+
+    /** A touch on the screen or the bar: the bar shows, and fades out again [HIDE_MS] after. */
+    fun touched() {
+        removeCallbacks(hide)
+        if (!open) fade(true)
+        postDelayed(hide, HIDE_MS)
+    }
+
+    private fun fade(on: Boolean) {
+        button.animate().cancel()
+        if (on) {
+            if (button.visibility == View.VISIBLE && button.alpha == 1f) return
+            button.visibility = View.VISIBLE
+            button.animate().alpha(1f).setDuration(FADE_MS).start()
+        } else {
+            // Gone once faded, so the windows under it get the touches there.
+            button.animate().alpha(0f).setDuration(FADE_MS).withEndAction { button.visibility = View.GONE }.start()
+        }
     }
 
     /**
@@ -65,15 +94,25 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
         val choices = com.hayeco.flipspaces.core.spatial.ArrangeLayouts.forCount(state.panels.size)
         choices.forEachIndexed { i, c -> menu.menu.add(0, i, i, c.label) }
         val focused = state.focusedPanelId
-        if (focused != null) menu.menu.add(1, CLOSE_ITEM, choices.size, R.string.spatial_card_close_window)
+        if (focused != null) {
+            menu.menu.add(1, FILL_ITEM, choices.size, R.string.local_fill_screen)
+            menu.menu.add(1, CLOSE_ITEM, choices.size + 1, R.string.spatial_card_close_window)
+        }
         menu.setOnMenuItemClickListener { item ->
-            if (item.itemId == CLOSE_ITEM) {
+            if (item.itemId == FILL_ITEM) {
+                focused?.let { SpaceSession.send(SpaceCommand.FillView(it)) }
+            } else if (item.itemId == CLOSE_ITEM) {
                 focused?.let { SpaceSession.send(SpaceCommand.Remove(it)) }
             } else {
                 choices.getOrNull(item.itemId)?.let { SpaceSession.send(SpaceCommand.Arrange(it.kind)) }
             }
             true
         }
+        menu.setOnDismissListener {
+            menuOpen = false
+            touched()
+        }
+        menuOpen = true
         menu.show()
     }
 
@@ -160,6 +199,7 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
             wasUp = imeBottom > 0
             insets
         }
+        post { touched() }
     }
 
     /** The keyboard was up: it going down (Back, or the keyboard's own close) closes the field too. */
@@ -189,6 +229,8 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
             typist.flush(enter = false)
             bar.visibility = View.GONE
             button.visibility = View.VISIBLE
+            button.alpha = 1f
+            touched()
             ime?.hideSoftInputFromWindow(field.windowToken, 0)
             field.clearFocus()
             wasUp = false
@@ -200,5 +242,10 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
     private companion object {
         /** The windows menu's Close, after the layouts' indexes. */
         const val CLOSE_ITEM = 1000
+        const val FILL_ITEM = 1001
+
+        /** How long the bar stays after the last touch. */
+        const val HIDE_MS = 4000L
+        const val FADE_MS = 250L
     }
 }

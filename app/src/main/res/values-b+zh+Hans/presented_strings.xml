@@ -7,4 +7,6 @@
     <string name="presented_close_space">关闭 Space</string>
     <string name="local_keyboard">键盘</string>
     <string name="local_windows">窗口</string>
+    <string name="local_fill_screen">填满屏幕</string>
+    <string name="local_shortcut">在手机上打开 Space</string>
 </resources>

@@ -1171,6 +1171,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     override fun onDrawFrame(gl: GL10?) {
         // 1.6.38: a Space is up, for the next one's re-plug check ([LauncherAtStart]).
         SpaceSession.spaceFrameMs = SystemClock.elapsedRealtime()
+        // Unreleased (local mode): the windows face the view, flat, not the head ([PanelFacing]); with glasses, the head.
+        com.hayeco.flipspaces.core.spatial.PanelFacing.yawDeg = if (localView) manualYaw else null
         gameClock?.let {
             drawGameClockFrame(it)
             return
@@ -4430,6 +4432,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     Log.i(PANEL_TAG, "Side by side 3D: 2D while moving ${if (c.on) "on" else "off"}")
                 }
                 is SpaceCommand.Arrange -> apply(pointer.arrange(c.kind, layout, focusedPanelId))
+                is SpaceCommand.FillView -> apply(pointer.fill(layout, c.panelId))
                 is SpaceCommand.TextSize -> textSizeBatch.add(focusedPanelId?.let { panels[it] }?.panel?.packageName, c.steps, c.seq)
                 is SpaceCommand.OpenPreset -> openPreset(c.preset)
                 SpaceCommand.WrapChanged -> syncWrap()

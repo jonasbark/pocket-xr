@@ -59,6 +59,14 @@ class MainActivity : ComponentActivity() {
     private var maximizeRequested = false
 
     /** 0.5.37: a launch from the app's icon (or a recents return to it) goes to the trackpad, and this screen closes. */
+    /** Unreleased (local mode): the app icon's shortcut ([com.hayeco.flipspaces.platform.LocalShortcut]) opens the Space on the phone. */
+    private fun opensLocal(i: Intent?): Boolean {
+        if (i?.action != com.hayeco.flipspaces.platform.LocalShortcut.ACTION) return false
+        com.hayeco.flipspaces.platform.AppLauncher.openLocal(this, "the app icon's shortcut")
+        finish()
+        return true
+    }
+
     private fun opensTrackpad(i: Intent?): Boolean {
         if (i?.action != Intent.ACTION_MAIN && i?.action != null) return false
         // Unreleased (Woodboah, an Aura puck): on an Android XR device itself, the XR home with the PC screens instead.
@@ -84,6 +92,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         AppExit.reopened(this)
+        if (opensLocal(intent)) return
         // 0.5.37 (Mike: reopening the app showed the old developer screen; "I'd rather have the Pocket XR trackpad always
         // appear when I open the app"): the app's icon opens the trackpad. The glasses' USB prompt still comes here.
         if (opensTrackpad(intent)) return
@@ -254,6 +263,7 @@ class MainActivity : ComponentActivity() {
         // Unreleased (the Aura puck): the glasses' USB attach while this screen is open (Settings) changes nothing.
         if (com.hayeco.flipspaces.core.XrHost.ignoresGlassesUsb(XrHomeActivity.isAndroidXr(this), intent.action)) return
         setIntent(intent)
+        if (opensLocal(intent)) return
         // 0.5.37: the icon again while this screen is on top: the trackpad.
         opensTrackpad(intent)
     }

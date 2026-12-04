@@ -43,6 +43,8 @@ class FlipSpacesApp : Application() {
         AppLogFile.start(this)
         // 0.5.68: the bundled font, before the Space or the trackpad paints any text: loaded above, for every process.
         GlassesAutoOpen.start(this)
+        // Unreleased (local mode): the app icon's shortcut to the Space on the phone.
+        com.hayeco.flipspaces.platform.LocalShortcut.publish(this)
         // Unreleased (the Aura puck): a PC screen window Android XR closed ends its session on the computer.
         com.hayeco.flipspaces.pcscreen.PcScreenCloseWatch.start(this)
         // 1.1.0: the add-on's pointer service and notification listener, when the add-on is installed.

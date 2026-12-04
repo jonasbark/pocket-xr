@@ -7,4 +7,6 @@
     <string name="presented_close_space">Fechar o Space</string>
     <string name="local_keyboard">Teclado</string>
     <string name="local_windows">Janelas</string>
+    <string name="local_fill_screen">Preencher a tela</string>
+    <string name="local_shortcut">Space no celular</string>
 </resources>

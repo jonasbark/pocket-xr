@@ -45,6 +45,8 @@ object PanelCurve {
      * (phi = a + asin(sin(a)(c - 1)) reaches 85 deg at c = 1 + sin(85 deg - a) / sin(a)).
      */
     fun effective(p: SpacePanel): Float {
+        // Unreleased: flat in local mode, where a curve only bends the window on the phone's flat screen ([PanelFacing]).
+        if (PanelFacing.flat) return 0f
         val c = p.curve.coerceIn(0f, MAX)
         if (c <= 1f) return c
         val a = p.widthDeg.coerceIn(1f, 179f) * DEG / 2f
@@ -53,7 +55,7 @@ object PanelCurve {
         return minOf(c, 1f + sin(limit - a) / sin(a))
     }
 
-    fun isCurved(p: SpacePanel): Boolean = p.curve > FLAT_EPS
+    fun isCurved(p: SpacePanel): Boolean = !PanelFacing.flat && p.curve > FLAT_EPS
 
     /** The cylinder's radius, metres (infinite when flat). */
     fun radius(p: SpacePanel): Float = if (isCurved(p)) p.distanceM / effective(p) else Float.POSITIVE_INFINITY

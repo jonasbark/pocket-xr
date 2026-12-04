@@ -7,4 +7,6 @@
     <string name="presented_close_space">Space を閉じる</string>
     <string name="local_keyboard">キーボード</string>
     <string name="local_windows">ウィンドウ</string>
+    <string name="local_fill_screen">全画面表示</string>
+    <string name="local_shortcut">スマホで Space</string>
 </resources>
