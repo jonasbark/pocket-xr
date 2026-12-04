@@ -8,7 +8,10 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   ever mirror their screen to the glasses and refuse any app there, so Pocket XR showed the mirroring card and nothing
   else. Pocket XR now opens the Space on the phone and draws it on the glasses in a Presentation, which these phones
   allow, with the trackpad on the phone over it. Keep Pocket XR in front on the phone: going Home stops the Space,
-  as the Presentation belongs to it. Tried on the emulator with a presentation display; not yet tried on the Find N5.
+  as the Presentation belongs to it. A Space already open on the phone (brought back by Android after an update, for
+  one) is made again for the new display, where before it stayed on the phone and the display kept mirroring. Tried
+  on the emulator with a presentation display, and on the Find N5 with an external monitor over USB-C (no glasses
+  yet).
 
 ## 1.6.63: Steadier hand tracking, VITURE Pro 2 head tracking, and a curved Immersive screen
 
