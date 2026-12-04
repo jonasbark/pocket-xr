@@ -50,4 +50,16 @@ class LauncherMacViewTest {
         l.frame(10_000L)
         assertNull(l.macView)
     }
+
+    @Test
+    fun theMacButtonKeepsTheLauncherOpenForTheMacView() {
+        val l = launcher()
+        l.open(0f, 0f, 0L)
+        l.frame(1000L)
+        val mac = l.itemsOf(0).filterIsInstance<LauncherItem.Button>().first { it.button == LauncherButton.MAC_WINDOW }
+        l.down(Ray(Vec3.ZERO, l.placement.toWorld(mac.cell.cx, mac.cell.cy).normalized()), 0, 1000L)
+        val actions = l.input(LauncherInput.Release(false), 0, 1050L)
+        assertEquals(listOf<XrLauncherAction>(XrLauncherAction.Button(LauncherButton.MAC_WINDOW)), actions)
+        assertEquals(true, l.isOpen)
+    }
 }

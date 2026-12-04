@@ -4536,6 +4536,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     private fun openMac(why: String) {
         if (!macShared.connected) {
             Log.i(tag, "Mac view ($why): no Mac connected, a Mac window to connect one")
+            if (launcher.isOpen) launcher.close()
             openMacWindow()
             return
         }

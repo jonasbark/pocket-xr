@@ -1022,6 +1022,10 @@ class XrLauncher {
                     close(nowMs)
                     listOf(XrLauncherAction.Launch(item.app, at), XrLauncherAction.Closed("${labelOf(item.app)} launched"))
                 }
+                // Unreleased (Jonas: "in the app launcher I can't swipe between the apps, and I can't search"): the Mac
+                // button turns this launcher to the Mac view ([openMac]); closing it here left the view showing as it
+                // faded, with nothing to swipe or search in it.
+                is LauncherItem.Button if item.button == LauncherButton.MAC_WINDOW -> listOf(XrLauncherAction.Button(item.button))
                 is LauncherItem.Button -> {
                     close(nowMs)
                     listOf(XrLauncherAction.Button(item.button), XrLauncherAction.Closed("${item.button.label} pressed"))
