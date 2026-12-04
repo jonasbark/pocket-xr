@@ -162,20 +162,22 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
         val state = SpaceSession.state.value
         val shownMac = mac.shown.values.toSet()
         val macFree = if (mac.connected) mac.windows.filter { it.id !in shownMac } else emptyList()
-        val sig = state.panels.joinToString { "${it.id}:${it.activityName}:${it.label}" } + "|${state.focusedPanelId}|" +
+        val sig = state.panels.sortedBy { it.id }.joinToString { "${it.id}:${it.activityName}:${it.label}" } + "|${state.focusedPanelId}|" +
             macFree.joinToString { "${it.id}:${it.bundle}" } + "|" + mac.shown
         if (sig == dockShown) return
         dockShown = sig
         dock.removeAllViews()
-        for (p in state.panels) {
-            dock.addView(dockIcon(panelIcon(p), p.label, running = true, focused = p.id == state.focusedPanelId,
+        // In the order the windows opened, not the draw order, which a tap changes: an icon stays where it was.
+        for (p in state.panels.sortedBy { it.id }) {
+            val fromMac = com.hayeco.flipspaces.mac.MacWindowSlots.slotOf(p.activityName) >= 0
+            dock.addView(dockIcon(panelIcon(p), p.label, running = true, focused = p.id == state.focusedPanelId, mac = fromMac,
                 onLong = { v -> closeMenu(v, p.id) }) { SpaceSession.send(SpaceCommand.ShowWindow(p.id)) })
         }
         if (macFree.isNotEmpty() && state.panels.isNotEmpty()) dock.addView(View(context).apply { setBackgroundColor(0x33FFFFFF) },
             LinearLayout.LayoutParams(dp(1), dp(28)).apply { marginStart = dp(6); marginEnd = dp(6) })
         for (w in macFree) {
             val label = "${context.getString(R.string.mac_window_title)}: ${w.label}"
-            dock.addView(dockIcon(macIcon(w.bundle), label, running = false, focused = false, onLong = null) {
+            dock.addView(dockIcon(macIcon(w.bundle), label, running = false, focused = false, mac = true, onLong = null) {
                 SpaceSession.send(SpaceCommand.OpenMacWindow(w.id))
             })
         }
@@ -184,8 +186,11 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
         dockDivider.visibility = if (any) View.VISIBLE else View.GONE
     }
 
-    /** An icon with a dot under it while its window is open in the Space, a bright one for the focused window. */
-    private fun dockIcon(icon: android.graphics.drawable.Drawable?, label: String, running: Boolean, focused: Boolean, onLong: ((View) -> Unit)?, onClick: () -> Unit): View {
+    /**
+     * An icon with a dot under it while its window is open in the Space, a bright one for the focused window. A Mac
+     * window's [mac] icon has a laptop on its corner, so it is not taken for an Android app's.
+     */
+    private fun dockIcon(icon: android.graphics.drawable.Drawable?, label: String, running: Boolean, focused: Boolean, mac: Boolean, onLong: ((View) -> Unit)?, onClick: () -> Unit): View {
         val cell = FrameLayout(context)
         val img = android.widget.ImageView(context).apply {
             setImageDrawable(icon ?: context.getDrawable(R.drawable.ic_launcher_foreground))
@@ -193,6 +198,8 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
             alpha = if (running) 1f else 0.75f
         }
         cell.addView(img, LayoutParams(dp(36), dp(36), Gravity.CENTER))
+        if (mac) cell.addView(android.widget.ImageView(context).apply { setImageResource(R.drawable.ic_mac_badge) },
+            LayoutParams(dp(18), dp(18), Gravity.BOTTOM or Gravity.END).apply { bottomMargin = dp(4); marginEnd = dp(3) })
         if (running) cell.addView(View(context).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (focused) Color.WHITE else 0x80FFFFFF.toInt()) }
         }, LayoutParams(dp(if (focused) 6 else 4), dp(if (focused) 6 else 4), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(1) })

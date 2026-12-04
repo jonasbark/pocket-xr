@@ -1121,8 +1121,11 @@ class SpaceActivity : Activity() {
     }
 
     override fun onStop() {
+        // A Space started again (Home on the bar, the launcher shortcut) replaces this one, and Android stops this one
+        // only after the new one has started: what is shared with it (the session's state, the Mac link) is left alone.
+        val replaced = current?.get().let { it != null && it !== this }
         main.removeCallbacks(pollMac)
-        com.hayeco.flipspaces.mac.MacLinkService.stop(this)
+        if (!replaced) com.hayeco.flipspaces.mac.MacLinkService.stop(this)
         // 0.5.18: stopped by something coming over it (vc38: wm_stop_activity 0.5 s after the start).
         covered("was stopped")
         PanelHost.onReady -= holdOnGlasses
@@ -1136,8 +1139,12 @@ class SpaceActivity : Activity() {
         presentation?.let { runCatching { it.hide() } }
         runCatching { getSystemService(PowerManager::class.java)?.removeThermalStatusListener(thermal) }
         dexPointerBack("the Space stopped")
-        SpaceSession.active = false
-        SpaceSession.aim = null
+        if (replaced) {
+            Log.i(MODE_TAG, "a replaced Space stopped: the new one keeps the session")
+        } else {
+            SpaceSession.active = false
+            SpaceSession.aim = null
+        }
         // 0.5.21: Pocket XR in the background: scene mode 0 back to the glasses if it was changed.
         // 0.5.24: stopped because its glasses display went (the stop can come before the
         // display listener): that restore is said and done as the display's, not as the background's.

@@ -28,9 +28,15 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   keyboard types, with Ctrl as Cmd. Back goes to the Mac's window list. Tried on an Oppo Find N5 with a MacBook Pro.
 - **The Mac's windows in the launcher and an app switcher in the bar.** While a Mac is connected, its open windows are
   tiles on the launcher's first page with the Mac apps' own icons, so a closed Mac window is one tap away again. The
-  bar of the Space on the phone lists the open windows by their app icons, the focused one marked; a tap brings one
-  into view and focuses it, a long press closes it. After them come the Mac's windows not yet in the Space, which a
-  tap opens. On the phone a new window opens in the middle of the view, in front of the others.
+  bar of the Space on the phone lists the open windows by their app icons, in the order they opened, the focused one
+  marked; a Mac window's icon has a small laptop on its corner. A tap brings a window into view and focuses it, a long
+  press closes it. After them come the Mac's windows not yet in the Space, which a tap opens. On the phone a new window
+  opens in the middle of the view, in front of the others.
+- **The bar's keyboard types again after the Space on the phone is opened a second time.** Opening the Space on the
+  phone while one was open (Home on the trackpad, the launcher shortcut) made a new one, and the old one, stopped
+  after it, marked the Space as gone: the bar's keyboard dropped everything typed, for apps and Mac windows alike.
+- **The Space on the phone comes back on the phone after an update.** Android brought it back in the glasses' view,
+  with the windows tilted; it now comes back the way it was last open on the phone's screen.
 - **Glasses a phone only mirrors to now get the Space.** Some phones, such as the Oppo Find N5 on ColorOS, only
   ever mirror their screen to the glasses and refuse any app there, so Pocket XR showed the mirroring card and nothing
   else. Pocket XR now opens the Space on the phone and draws it on the glasses in a Presentation, which these phones
