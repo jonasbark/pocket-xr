@@ -254,7 +254,9 @@ object MacLink {
 
         override fun onConfig(c: Connection, id: Int, pixelW: Int, pixelH: Int, pointW: Float, pointH: Float, codec: Int) {
             if (!MacIds.fits(id)) return
-            sinks[MacIds.phoneId(index, id)]?.onConfig(pixelW, pixelH, pointW, pointH, codec)
+            val sink = sinks[MacIds.phoneId(index, id)]
+            Log.i(TAG, "window $id of $name: pictures ${pixelW}x$pixelH, codec $codec${if (sink == null) ", no Space window shows it" else ""}")
+            sink?.onConfig(pixelW, pixelH, pointW, pointH, codec)
         }
 
         override fun onFrame(c: Connection, id: Int, keyframe: Boolean, ptsUs: Long, data: ByteArray, offset: Int, length: Int) {
