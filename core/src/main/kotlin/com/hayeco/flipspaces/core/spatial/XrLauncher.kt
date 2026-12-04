@@ -319,6 +319,12 @@ enum class LauncherButton(private val key: String, private val english: String) 
      */
     PC_SCREEN("spatial_launcher_pc_screen", "PC screen"),
 
+    /**
+     * Unreleased (Mac windows): beside PC screen, one of the Mac's own windows (from the WindowCast agent on the Mac);
+     * each press opens the next Mac window not yet open.
+     */
+    MAC_WINDOW("spatial_launcher_mac_window", "Mac window"),
+
     /** Recentre: brings the Space back in front. */
     RECENTRE("spatial_launcher_recentre", "Recentre"),
 

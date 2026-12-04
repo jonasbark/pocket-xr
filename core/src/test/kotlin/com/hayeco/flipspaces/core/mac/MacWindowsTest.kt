@@ -1,0 +1,67 @@
+package com.hayeco.flipspaces.core.mac
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MacWindowsTest {
+    private val safari1 = MacWindowInfo(11, "Safari", "com.apple.Safari", "Start", 1200f, 800f)
+    private val safari2 = MacWindowInfo(12, "Safari", "com.apple.Safari", "Docs", 1200f, 800f)
+    private val notes = MacWindowInfo(20, "Notes", "com.apple.Notes", "", 900f, 700f)
+
+    @Test fun aSlotFindsItsWindowByAppAndTitle() {
+        assertEquals(12, MacWindowMatch.find(MacSlotChoice("com.apple.Safari", "Docs"), listOf(safari1, safari2, notes), emptySet())?.id)
+    }
+
+    @Test fun aRenamedWindowIsFoundByItsApp() {
+        assertEquals(11, MacWindowMatch.find(MacSlotChoice("com.apple.Safari", "Gone"), listOf(safari1, safari2), emptySet())?.id)
+    }
+
+    @Test fun aWindowAnotherSlotShowsIsNotTaken() {
+        assertEquals(12, MacWindowMatch.find(MacSlotChoice("com.apple.Safari", "Start"), listOf(safari1, safari2), setOf(11))?.id)
+        assertNull(MacWindowMatch.find(MacSlotChoice("com.apple.Safari", "Start"), listOf(safari1, safari2), setOf(11, 12)))
+        assertNull(MacWindowMatch.find(null, listOf(safari1), emptySet()))
+    }
+
+    @Test fun theLabelSkipsAnEmptyTitle() {
+        assertEquals("Notes", notes.label)
+        assertEquals("Safari – Docs", safari2.label)
+    }
+
+    @Test fun thePictureFitsTheViewKeepingItsShape() {
+        val r = MacFit.fit(1000f, 1000f, 1600f, 800f)
+        assertEquals(0f, r[0], 1e-3f)
+        assertEquals(250f, r[1], 1e-3f)
+        assertEquals(1000f, r[2], 1e-3f)
+        assertEquals(500f, r[3], 1e-3f)
+        val (x, y) = MacFit.normalised(500f, 500f, r)
+        assertEquals(0.5f, x, 1e-4f)
+        assertEquals(0.5f, y, 1e-4f)
+        // Outside the picture: clamped to its edge.
+        assertEquals(0f, MacFit.normalised(500f, 100f, r).second, 0f)
+    }
+
+    @Test fun aTapClicks() {
+        val t = MacTouch(10f)
+        t.down(100f, 100f, 0)
+        assertEquals(listOf(MacInput.Down(100f, 100f), MacInput.Up(100f, 100f)), t.up(102f, 101f, 120))
+    }
+
+    @Test fun aMovingFingerScrollsWithItAndNeverPresses() {
+        val t = MacTouch(10f)
+        t.down(100f, 100f, 0)
+        assertTrue(t.move(104f, 104f, 30).isEmpty())
+        assertEquals(listOf(MacInput.Scroll(100f, 130f, 0f, 30f)), t.move(100f, 130f, 60))
+        assertEquals(listOf(MacInput.Scroll(100f, 120f, 0f, -10f)), t.move(100f, 120f, 90))
+        assertTrue(t.up(100f, 120f, 120).isEmpty())
+    }
+
+    @Test fun aHeldFingerDrags() {
+        val t = MacTouch(10f)
+        t.down(100f, 100f, 0)
+        assertEquals(listOf(MacInput.Down(100f, 100f)), t.held(MacTouch.HOLD_MS))
+        assertEquals(listOf(MacInput.Move(150f, 100f)), t.move(150f, 100f, 600))
+        assertEquals(listOf(MacInput.Move(160f, 100f), MacInput.Up(160f, 100f)), t.up(160f, 100f, 700))
+    }
+}

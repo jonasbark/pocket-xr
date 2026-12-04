@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mac_window_title">Janela do Mac</string>
+    <string name="mac_window_title_n">Janela do Mac %1$d</string>
+    <string name="spatial_launcher_mac_window">Janela do Mac</string>
+    <string name="mac_connect_title">Conecte-se ao seu Mac</string>
+    <string name="mac_connect_hint">Abra o WindowCast no Mac, na mesma rede Wi-Fi deste celular. Os Macs encontrados aparecem aqui.</string>
+    <string name="mac_address_hint">Endereço do Mac, como 192.168.1.20</string>
+    <string name="mac_connect">Conectar</string>
+    <string name="mac_connecting">Conectando a %1$s…</string>
+    <string name="mac_down">O Mac está fora de alcance (%1$s). Tentando de novo…</string>
+    <string name="mac_pick_title">Janelas em %1$s</string>
+    <string name="mac_no_windows">O Mac ainda não compartilha janelas. Abra uma no Mac e ela aparece aqui.</string>
+    <string name="mac_other_mac">Outro Mac</string>
+</resources>

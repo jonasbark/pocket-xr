@@ -224,7 +224,8 @@ object LogBundle {
         val main = (0 until RotatingLogFile.FILES).map { names.file(it) }.filter { it.isFile }
         // 1.6.55: each PC screen process's own file ("pcscreen.log", "pcscreen2.log", then their ".1"), newest first,
         // after the main process's newest file, so they are in the zip before its older files.
-        val screens = dir.listFiles { f -> f.isFile && f.name.startsWith("pcscreen") && f.name.endsWith(".log") }
+        // Unreleased (Mac windows): the Mac windows' process's too ("mac.log").
+        val screens = dir.listFiles { f -> f.isFile && (f.name.startsWith("pcscreen") || f.name.startsWith("mac")) && f.name.endsWith(".log") }
             .orEmpty().sortedByDescending { it.lastModified() }
         return main.take(1) + screens + main.drop(1)
     }

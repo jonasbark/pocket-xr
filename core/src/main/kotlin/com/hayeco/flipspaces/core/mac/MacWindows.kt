@@ -1,0 +1,127 @@
+package com.hayeco.flipspaces.core.mac
+
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.min
+
+/**
+ * Unreleased (Mac windows: a Mac's own windows in the Space, from the WindowCast agent on the Mac): one window the agent
+ * shares ([id] is the agent's, valid for its run; [bundle] and [title] find it again after a reconnect).
+ */
+data class MacWindowInfo(val id: Int, val app: String, val bundle: String, val title: String, val widthPt: Float, val heightPt: Float) {
+    /** Its name in lists and on its Space window: the app, then the title when there is one. */
+    val label: String get() = if (title.isBlank() || title == app) app else "$app – $title"
+}
+
+/** What a Mac window slot remembers of its window, so it opens the same one next time. */
+data class MacSlotChoice(val bundle: String, val title: String)
+
+object MacWindowMatch {
+    /**
+     * The window for a slot that chose [choice], among [windows], skipping those other slots show ([taken]): the same
+     * app and title, else the same app's first free window (a title changes with the document or page). Null when the
+     * app has no free window.
+     */
+    fun find(choice: MacSlotChoice?, windows: List<MacWindowInfo>, taken: Set<Int>): MacWindowInfo? {
+        if (choice == null) return null
+        val free = windows.filter { it.id !in taken && it.bundle == choice.bundle }
+        return free.firstOrNull { it.title == choice.title } ?: free.firstOrNull()
+    }
+}
+
+/**
+ * Where the Mac window's picture sits in a [boxW] x [boxH] view: as large as fits, its shape ([contentW] x [contentH])
+ * kept, centred. Left, top, width, height.
+ */
+object MacFit {
+    fun fit(boxW: Float, boxH: Float, contentW: Float, contentH: Float): FloatArray {
+        if (boxW <= 0f || boxH <= 0f || contentW <= 0f || contentH <= 0f) return floatArrayOf(0f, 0f, boxW.coerceAtLeast(0f), boxH.coerceAtLeast(0f))
+        val k = min(boxW / contentW, boxH / contentH)
+        val w = contentW * k
+        val h = contentH * k
+        return floatArrayOf((boxW - w) / 2f, (boxH - h) / 2f, w, h)
+    }
+
+    /** A point in the view as 0..1 inside the picture at [rect] (WindowCast's MOUSE coordinates), clamped to it. */
+    fun normalised(x: Float, y: Float, rect: FloatArray): Pair<Float, Float> =
+        ((x - rect[0]) / rect[2].coerceAtLeast(1f)).coerceIn(0f, 1f) to ((y - rect[1]) / rect[3].coerceAtLeast(1f)).coerceIn(0f, 1f)
+}
+
+/** One thing to send the Mac for a touch ([MacTouch]); x and y are view pixels, scrolls are pixels the finger moved. */
+sealed interface MacInput {
+    data class Move(val x: Float, val y: Float) : MacInput
+    data class Down(val x: Float, val y: Float) : MacInput
+    data class Up(val x: Float, val y: Float) : MacInput
+    data class Scroll(val x: Float, val y: Float, val dx: Float, val dy: Float) : MacInput
+}
+
+/**
+ * Unreleased (Mac windows): a finger on a Mac window, as WindowCast's phone app reads it. A tap clicks; a finger that
+ * moves scrolls the page under it, following the finger; a finger held still for [HOLD_MS] first presses the mouse
+ * button, so moving then drags (selects text, moves a slider). A Mac has no touch, and a drag that selected text where
+ * a phone scrolls would be the wrong way round.
+ */
+class MacTouch(private val slopPx: Float) {
+    private enum class Mode { NONE, UNDECIDED, SCROLL, DRAG }
+
+    private var mode = Mode.NONE
+    private var downX = 0f
+    private var downY = 0f
+    private var downMs = 0L
+    private var lastX = 0f
+    private var lastY = 0f
+
+    fun down(x: Float, y: Float, ms: Long): List<MacInput> {
+        mode = Mode.UNDECIDED
+        downX = x; downY = y; lastX = x; lastY = y; downMs = ms
+        return listOf(MacInput.Move(x, y))
+    }
+
+    fun move(x: Float, y: Float, ms: Long): List<MacInput> {
+        val out = mutableListOf<MacInput>()
+        if (mode == Mode.UNDECIDED) {
+            if (ms - downMs >= HOLD_MS) {
+                mode = Mode.DRAG
+                out += MacInput.Down(downX, downY)
+            } else if (hypot(x - downX, y - downY) > slopPx) {
+                mode = Mode.SCROLL
+            } else {
+                return out
+            }
+        }
+        when (mode) {
+            Mode.SCROLL -> if (abs(x - lastX) > 0f || abs(y - lastY) > 0f) out += MacInput.Scroll(x, y, x - lastX, y - lastY)
+            Mode.DRAG -> out += MacInput.Move(x, y)
+            else -> Unit
+        }
+        lastX = x; lastY = y
+        return out
+    }
+
+    /** The finger held still: a press that has waited [HOLD_MS] turns into a drag at once. */
+    fun held(ms: Long): List<MacInput> {
+        if (mode != Mode.UNDECIDED || ms - downMs < HOLD_MS) return emptyList()
+        mode = Mode.DRAG
+        return listOf(MacInput.Down(downX, downY))
+    }
+
+    fun up(x: Float, y: Float, ms: Long): List<MacInput> {
+        val out = when (mode) {
+            Mode.UNDECIDED -> listOf(MacInput.Down(downX, downY), MacInput.Up(downX, downY))
+            Mode.DRAG -> listOf(MacInput.Move(x, y), MacInput.Up(x, y))
+            else -> emptyList()
+        }
+        mode = Mode.NONE
+        return out
+    }
+
+    fun cancel(): List<MacInput> {
+        val out = if (mode == Mode.DRAG) listOf(MacInput.Up(lastX, lastY)) else emptyList()
+        mode = Mode.NONE
+        return out
+    }
+
+    companion object {
+        const val HOLD_MS = 450L
+    }
+}

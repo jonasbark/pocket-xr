@@ -391,6 +391,97 @@
             android:name=".pcscreen.PcScreenSurfaceService6"
             android:exported="false"
             android:process=":pcscreen6" />
+        <!-- Unreleased (Mac windows): the Mac's own windows from the WindowCast agent on the Mac. Each is its own task, so
+             it is its own window in the Space, and all share one process (":mac") and one link to the Mac
+             (mac.MacWindowSlots, mac.MacLink). -->
+        <activity
+            android:name=".mac.MacWindowActivity"
+            android:exported="true"
+            android:label="@string/mac_window_title"
+            android:process=":mac"
+            android:taskAffinity="com.hayeco.flipspaces.mac"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <activity
+            android:name=".mac.MacWindow2Activity"
+            android:exported="true"
+            android:label="@string/mac_window_title"
+            android:process=":mac"
+            android:taskAffinity="com.hayeco.flipspaces.mac2"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <activity
+            android:name=".mac.MacWindow3Activity"
+            android:exported="true"
+            android:label="@string/mac_window_title"
+            android:process=":mac"
+            android:taskAffinity="com.hayeco.flipspaces.mac3"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <activity
+            android:name=".mac.MacWindow4Activity"
+            android:exported="true"
+            android:label="@string/mac_window_title"
+            android:process=":mac"
+            android:taskAffinity="com.hayeco.flipspaces.mac4"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <activity
+            android:name=".mac.MacWindow5Activity"
+            android:exported="true"
+            android:label="@string/mac_window_title"
+            android:process=":mac"
+            android:taskAffinity="com.hayeco.flipspaces.mac5"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <activity
+            android:name=".mac.MacWindow6Activity"
+            android:exported="true"
+            android:label="@string/mac_window_title"
+            android:process=":mac"
+            android:taskAffinity="com.hayeco.flipspaces.mac6"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <activity
+            android:name=".mac.MacWindow7Activity"
+            android:exported="true"
+            android:label="@string/mac_window_title"
+            android:process=":mac"
+            android:taskAffinity="com.hayeco.flipspaces.mac7"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <activity
+            android:name=".mac.MacWindow8Activity"
+            android:exported="true"
+            android:label="@string/mac_window_title"
+            android:process=":mac"
+            android:taskAffinity="com.hayeco.flipspaces.mac8"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
         <!-- The launcher's PC VR tile: a name and icon only. The Space opens PC VR over itself (pcvr.PcVrSession). -->
         <activity-alias
             android:name=".pcvr.PcVrTile"

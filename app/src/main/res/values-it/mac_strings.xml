@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mac_window_title">Finestra Mac</string>
+    <string name="mac_window_title_n">Finestra Mac %1$d</string>
+    <string name="spatial_launcher_mac_window">Finestra Mac</string>
+    <string name="mac_connect_title">Collegati al tuo Mac</string>
+    <string name="mac_connect_hint">Apri WindowCast sul Mac, sulla stessa Wi-Fi di questo telefono. I Mac trovati compaiono qui.</string>
+    <string name="mac_address_hint">Indirizzo del Mac, ad es. 192.168.1.20</string>
+    <string name="mac_connect">Collega</string>
+    <string name="mac_connecting">Collegamento a %1$s…</string>
+    <string name="mac_down">Il Mac non è raggiungibile (%1$s). Nuovo tentativo…</string>
+    <string name="mac_pick_title">Finestre su %1$s</string>
+    <string name="mac_no_windows">Il Mac non condivide ancora finestre. Aprine una sul Mac e comparirà qui.</string>
+    <string name="mac_other_mac">Un altro Mac</string>
+</resources>

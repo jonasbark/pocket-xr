@@ -3116,7 +3116,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         }
         // 1.1.15: a press on the app (a touch going down, a long press): its new screens are watched for on the phone.
         if ((sent is SpaceAction.Touch && sent.phase == com.hayeco.flipspaces.core.spatial.TouchPhase.DOWN) || sent is SpaceAction.LongPress) pressedApp(p)
-        val pcScreen = com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(p.panel.activityName) >= 0
+        val pcScreen = ownWindow(p.panel.activityName)
         for (m in input.map(sent, p.width, p.height, fullArea = pcScreen)) {
             if (m.startsGesture) p.downTime = SystemClock.uptimeMillis()
             val down = if (m.source == PanelMotion.SOURCE_MOUSE) 0L else p.downTime
@@ -3185,8 +3185,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val closed = (p.state as? PanelState.Showing)?.appClosed == true
         if (closed || p.ask != null) return
         // A PC screen handles Back itself: streaming, it disconnects and shows the computers to choose from; on that page,
-        // Back closes it. So no question first.
-        if (com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(p.panel.activityName) >= 0) {
+        // Back closes it. So no question first. Unreleased (Mac windows): a Mac window too, whose Back shows the Mac's
+        // window list.
+        if (ownWindow(p.panel.activityName)) {
             sendBack(p, display)
             return
         }
@@ -3915,7 +3916,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                     if (p.empty.sample(tasks, SystemClock.uptimeMillis())) {
                         // PC screens are separate windows of one package, never one app moved to a newer window (Mike's
                         // glasses, 19 Nov 2026: closing PC screen 1 said it "moved" to PC screen 2).
-                        val pcScreen = com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(p.panel.activityName) >= 0
+                        val pcScreen = ownWindow(p.panel.activityName)
                         val newer = if (pcScreen) null else com.hayeco.flipspaces.core.spatial.SingleWindowApp.movedTo(p.window(), panels.values.map { it.window() })
                         p.state = now.copy(appClosed = true)
                         p.ask = null
@@ -4221,6 +4222,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                         pickForPanel = null
                         openPcScreen()
                     }
+                    com.hayeco.flipspaces.core.spatial.LauncherButton.MAC_WINDOW -> {
+                        pickForPanel = null
+                        openMacWindow()
+                    }
                     com.hayeco.flipspaces.core.spatial.LauncherButton.RECENTRE -> recentre()
                     com.hayeco.flipspaces.core.spatial.LauncherButton.STEADY -> GlassesDisplayControl.userSteady(context, !GlassesDisplayControl.steadyOn, "the launcher's button")
                     com.hayeco.flipspaces.core.spatial.LauncherButton.VIEW -> SpaceActivity.alive()?.let { a -> a.runOnUiThread { a.switchView("the launcher's 3D / 2D button") } }
@@ -4480,6 +4485,29 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
     }
 
     /**
+     * Unreleased (Mac windows): the launcher's Mac window button, as the PC screen button: the first Mac window not open
+     * yet ([com.hayeco.flipspaces.mac.MacWindowSlots]), each its own window showing one of the Mac's windows; with all
+     * open, the first comes to the front.
+     */
+    private fun openMacWindow() {
+        val slots = com.hayeco.flipspaces.mac.MacWindowSlots
+        val open = layout.panels.map { it.activityName }.toSet()
+        val free = (0 until slots.COUNT).firstOrNull { slots.activity(it) !in open }
+        Log.i(tag, "launcher: Mac window button: ${if (free != null) "opens Mac window ${free + 1}" else "all open, Mac window 1 to the front"}")
+        val slot = free ?: 0
+        val label = if (slot == 0) str(R.string.mac_window_title) else context.getString(R.string.mac_window_title_n, slot + 1)
+        addApp(AppEntry(label, context.packageName, slots.activity(slot)), inFrontOfGaze = true)
+        launcher.close()
+    }
+
+    /**
+     * A window of Pocket XR's own that is not an app: a PC screen or a Mac window. Each is its own task of this package,
+     * reopened by its own activity, and handles Back itself.
+     */
+    private fun ownWindow(activityName: String): Boolean =
+        com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(activityName) >= 0 || com.hayeco.flipspaces.mac.MacWindowSlots.slotOf(activityName) >= 0
+
+    /**
      * The launcher's PC screen button: the first PC screen not open yet ([com.hayeco.flipspaces.pcscreen.PcScreenSlots]),
      * each its own window, process and PC; with all open, the first comes to the front.
      */
@@ -4502,7 +4530,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
      */
     private fun addApp(app: AppEntry, inFrontOfGaze: Boolean, at: Pair<Float, Float>? = null) {
         // 1.6.16: an app that protects its video opens full screen on the glasses, not in a window it would turn black.
-        if (protectedApps.isProtected(app.packageName) && com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(app.activityName) < 0) {
+        if (protectedApps.isProtected(app.packageName) && !ownWindow(app.activityName)) {
             launcher.clearSearch()
             openProtectedFullScreen(app, "opened from the launcher")
             return
@@ -4514,7 +4542,8 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // 0.5.37: unless the Menu's "Open a new instance" is on, when it opens again in a window of its own.
         // PC screens: each of the three is its own window ([com.hayeco.flipspaces.pcscreen.PcScreenSlots]), all from
         // this app's package, so a PC screen's tile brings back its own window only.
-        val pcSlot = com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(app.activityName)
+        // Unreleased (Mac windows): each Mac window too ([com.hayeco.flipspaces.mac.MacWindowSlots]).
+        val pcSlot = if (ownWindow(app.activityName)) 0 else -1
         val alreadyOpen = if (pcSlot >= 0) layout.panels.firstOrNull { it.activityName == app.activityName } else layout.showing(app.packageName)
         if (!store.newInstance || pcSlot >= 0) alreadyOpen?.let { open ->
             val (yaw, pitch) = at ?: gaze()

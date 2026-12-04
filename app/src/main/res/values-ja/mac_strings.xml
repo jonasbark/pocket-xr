@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mac_window_title">Mac のウインドウ</string>
+    <string name="mac_window_title_n">Mac のウインドウ %1$d</string>
+    <string name="spatial_launcher_mac_window">Mac のウインドウ</string>
+    <string name="mac_connect_title">Mac に接続</string>
+    <string name="mac_connect_hint">この電話と同じ Wi-Fi の Mac で WindowCast を開いてください。見つかった Mac がここに表示されます。</string>
+    <string name="mac_address_hint">Mac のアドレス(例: 192.168.1.20)</string>
+    <string name="mac_connect">接続</string>
+    <string name="mac_connecting">%1$s に接続中…</string>
+    <string name="mac_down">Mac に接続できません(%1$s)。再試行中…</string>
+    <string name="mac_pick_title">%1$s のウインドウ</string>
+    <string name="mac_no_windows">Mac はまだウインドウを共有していません。Mac でウインドウを開くとここに表示されます。</string>
+    <string name="mac_other_mac">別の Mac</string>
+</resources>

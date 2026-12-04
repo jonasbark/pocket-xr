@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mac_window_title">Окно Mac</string>
+    <string name="mac_window_title_n">Окно Mac %1$d</string>
+    <string name="spatial_launcher_mac_window">Окно Mac</string>
+    <string name="mac_connect_title">Подключение к Mac</string>
+    <string name="mac_connect_hint">Откройте WindowCast на Mac в той же сети Wi-Fi, что и этот телефон. Найденные Mac появятся здесь.</string>
+    <string name="mac_address_hint">Адрес Mac, например 192.168.1.20</string>
+    <string name="mac_connect">Подключить</string>
+    <string name="mac_connecting">Подключение к %1$s…</string>
+    <string name="mac_down">Mac недоступен (%1$s). Повторная попытка…</string>
+    <string name="mac_pick_title">Окна на %1$s</string>
+    <string name="mac_no_windows">Mac пока не показывает окон. Откройте окно на Mac, и оно появится здесь.</string>
+    <string name="mac_other_mac">Другой Mac</string>
+</resources>

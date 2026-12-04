@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unreleased (Mac windows): the Mac's own windows from the WindowCast agent (mac.MacWindowActivity). -->
+<resources>
+    <string name="mac_window_title">Mac window</string>
+    <string name="mac_window_title_n">Mac window %1$d</string>
+    <string name="spatial_launcher_mac_window">Mac window</string>
+    <string name="mac_connect_title">Connect to your Mac</string>
+    <string name="mac_connect_hint">Open WindowCast on your Mac, on the same Wi-Fi as this phone. Macs it finds show here.</string>
+    <string name="mac_address_hint">Mac address, such as 192.168.1.20</string>
+    <string name="mac_connect">Connect</string>
+    <string name="mac_connecting">Connecting to %1$s…</string>
+    <string name="mac_down">The Mac is out of reach (%1$s). Trying again…</string>
+    <string name="mac_pick_title">Windows on %1$s</string>
+    <string name="mac_no_windows">The Mac shares no windows yet. Open one on the Mac, and it shows here.</string>
+    <string name="mac_other_mac">Another Mac</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mac_window_title">Mac 窗口</string>
+    <string name="mac_window_title_n">Mac 窗口 %1$d</string>
+    <string name="spatial_launcher_mac_window">Mac 窗口</string>
+    <string name="mac_connect_title">连接到你的 Mac</string>
+    <string name="mac_connect_hint">在与此手机相同 Wi-Fi 的 Mac 上打开 WindowCast。找到的 Mac 会显示在这里。</string>
+    <string name="mac_address_hint">Mac 地址，例如 192.168.1.20</string>
+    <string name="mac_connect">连接</string>
+    <string name="mac_connecting">正在连接 %1$s…</string>
+    <string name="mac_down">无法连接 Mac（%1$s）。正在重试…</string>
+    <string name="mac_pick_title">%1$s 上的窗口</string>
+    <string name="mac_no_windows">Mac 还没有共享窗口。在 Mac 上打开一个窗口，它就会显示在这里。</string>
+    <string name="mac_other_mac">其他 Mac</string>
+</resources>

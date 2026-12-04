@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mac_window_title">Mac 視窗</string>
+    <string name="mac_window_title_n">Mac 視窗 %1$d</string>
+    <string name="spatial_launcher_mac_window">Mac 視窗</string>
+    <string name="mac_connect_title">連線到你的 Mac</string>
+    <string name="mac_connect_hint">在與這支手機相同 Wi-Fi 的 Mac 上開啟 WindowCast。找到的 Mac 會顯示在這裡。</string>
+    <string name="mac_address_hint">Mac 位址，例如 192.168.1.20</string>
+    <string name="mac_connect">連線</string>
+    <string name="mac_connecting">正在連線到 %1$s…</string>
+    <string name="mac_down">無法連線到 Mac（%1$s）。正在重試…</string>
+    <string name="mac_pick_title">%1$s 上的視窗</string>
+    <string name="mac_no_windows">Mac 尚未分享任何視窗。在 Mac 上開啟一個視窗，就會顯示在這裡。</string>
+    <string name="mac_other_mac">其他 Mac</string>
+</resources>

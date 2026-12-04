@@ -35,6 +35,11 @@ class FlipSpacesApp : Application() {
             AppLogFile.start(this, base = process, files = com.hayeco.flipspaces.core.LogBundle.PC_SCREEN_LOG_FILES, maxBytes = com.hayeco.flipspaces.core.LogBundle.PC_SCREEN_LOG_BYTES)
             return
         }
+        // Unreleased (Mac windows): the Mac windows' process (":mac") only streams, as a PC screen's.
+        if (process == "mac") {
+            AppLogFile.start(this, base = process, files = com.hayeco.flipspaces.core.LogBundle.PC_SCREEN_LOG_FILES, maxBytes = com.hayeco.flipspaces.core.LogBundle.PC_SCREEN_LOG_BYTES)
+            return
+        }
         // 1.6.20: Windows in the Space, before any layout is read.
         com.hayeco.flipspaces.core.spatial.PanelLimits.maxPanels = com.hayeco.flipspaces.spatial.SpaceStore(this).maxWindows
         // 1.1.10: the open screens, so Exit Pocket XR can finish each one.

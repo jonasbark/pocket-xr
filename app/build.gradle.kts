@@ -144,6 +144,8 @@ android {
             if (!play) aidl.directories.add("../addon/src/main/aidl")
             // PC screens: Moonlight's Java streaming code (GPLv3), kept apart from Pocket XR's own (src/moonlight/README.md).
             java.directories.add("src/moonlight/java")
+            // Mac windows: WindowCast's client (its link, decoder and UDP receiver), from the WindowCast project.
+            java.directories.add("src/windowcast/java")
             // 1.6.26: the tip (TipJar). Google Play's build tips through Play Billing (src/playtip); the others open Ko-fi
             // and carry no billing library (src/webtip).
             kotlin.directories.add(if (play) "src/playtip/kotlin" else "src/webtip/kotlin")

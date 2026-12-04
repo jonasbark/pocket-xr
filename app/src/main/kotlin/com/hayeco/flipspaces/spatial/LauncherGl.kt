@@ -619,6 +619,7 @@ internal class LauncherGl(private val context: Context) {
                 LauncherButton.NOTIFICATIONS -> g.bell()
                 LauncherButton.CONTROLS -> g.sliders()
                 LauncherButton.PC_SCREEN -> g.monitor()
+                LauncherButton.MAC_WINDOW -> g.laptop()
                 LauncherButton.PC_VR -> {
                     g.headset()
                     // How the PC is: a small dot at the top right, green when SteamVR is ready, amber while it starts.
@@ -759,6 +760,16 @@ internal class LauncherGl(private val context: Context) {
             c.drawRoundRect(android.graphics.RectF(cx - w / 2f, top, cx + w / 2f, top + h), box * 0.06f, box * 0.06f, stroke)
             c.drawLine(cx, top + h, cx, top + h + box * 0.16f, stroke)
             c.drawLine(cx - box * 0.2f, top + h + box * 0.16f, cx + box * 0.2f, top + h + box * 0.16f, stroke)
+        }
+
+        /** Unreleased (Mac windows): a laptop, its screen over a wider base. */
+        fun laptop() {
+            val w = box * 0.64f
+            val h = box * 0.44f
+            val top = cy - box * 0.3f
+            c.drawRoundRect(android.graphics.RectF(cx - w / 2f, top, cx + w / 2f, top + h), box * 0.05f, box * 0.05f, stroke)
+            val base = top + h + box * 0.1f
+            c.drawLine(cx - box * 0.46f, base, cx + box * 0.46f, base, stroke)
         }
 
         /** Recentre: a ring with four ticks and a centre dot. */
