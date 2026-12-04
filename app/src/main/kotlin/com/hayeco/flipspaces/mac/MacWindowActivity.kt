@@ -97,6 +97,12 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
         }
         page = ScrollView(this).apply { isFillViewport = true; addView(pageBody, ViewGroup.LayoutParams(-1, -2)) }
         root.addView(page, FrameLayout.LayoutParams(-1, -1))
+        // On the phone's own screen the page stays clear of the status and navigation bars (in the Space there are none).
+        page.setOnApplyWindowInsetsListener { v, insets ->
+            val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
         root.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) sizeChanged() }
         setContentView(root)
         surface.setOnTouchListener { _, e -> onSurfaceTouch(e) }
@@ -128,15 +134,30 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
         super.onDestroy()
     }
 
-    @Deprecated("Back goes to the window list")
-    override fun onBackPressed() {
-        if (window != null) {
-            store.choice = null
-            stopWindow()
-            render()
+    /**
+     * Back, while a Mac window shows, goes to the Mac's window list; on the list or the connect page it closes this
+     * window as usual. Android 13+ sends a back gesture only to a registered callback, so one is registered while a Mac
+     * window shows; a Back key (the Space sends one) comes through [dispatchKeyEvent].
+     */
+    private var backCallback: Any? = null
+
+    private fun backToList() {
+        if (window == null) return
+        Log.i(MacLink.TAG, "Mac window ${slot + 1}: Back, to the window list")
+        store.choice = null
+        stopWindow()
+        render()
+    }
+
+    private fun watchBack(on: Boolean) {
+        if (android.os.Build.VERSION.SDK_INT < 33 || on == (backCallback != null)) return
+        if (on) {
+            val cb = android.window.OnBackInvokedCallback { backToList() }
+            backCallback = cb
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb)
         } else {
-            @Suppress("DEPRECATION")
-            super.onBackPressed()
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backCallback as android.window.OnBackInvokedCallback)
+            backCallback = null
         }
     }
 
@@ -187,6 +208,8 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
             setSingleLine()
             setTextColor(Color.WHITE)
             setHintTextColor(0x88FFFFFF.toInt())
+            setBackgroundColor(0x22FFFFFF)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
             setOnEditorActionListener { _, _, _ -> connectTyped(); true }
         }
         addressField = field
@@ -237,6 +260,7 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
         surface.requestFocus()
         setTaskDescription(ActivityManager.TaskDescription(w.label))
         MacLink.claim(slot, w.id, this)
+        watchBack(true)
         layoutSurface()
         subscribe()
         main.removeCallbacks(shape)
@@ -245,6 +269,7 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
 
     private fun stopWindow() {
         window = null
+        watchBack(false)
         main.removeCallbacks(shape)
         MacLink.release(slot)
         decoder?.stop()
@@ -439,7 +464,10 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val id = window?.id ?: return super.dispatchKeyEvent(event)
         val kc = event.keyCode
-        if (kc == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
+        if (kc == KeyEvent.KEYCODE_BACK) {
+            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) backToList()
+            return true
+        }
         if (KeyEvent.isModifierKey(kc)) return true
         if (event.action != KeyEvent.ACTION_DOWN) return true
         val mods = KeyMap.modifiers(event)

@@ -9,8 +9,13 @@ import kotlin.math.min
  * shares ([id] is the agent's, valid for its run; [bundle] and [title] find it again after a reconnect).
  */
 data class MacWindowInfo(val id: Int, val app: String, val bundle: String, val title: String, val widthPt: Float, val heightPt: Float) {
-    /** Its name in lists and on its Space window: the app, then the title when there is one. */
-    val label: String get() = if (title.isBlank() || title == app) app else "$app – $title"
+    /**
+     * Its name in lists and on its Space window: the app, then the title when there is one and it says more than the
+     * app's name (App Store's window is titled "App Store" with a no-break space).
+     */
+    val label: String get() = if (title.isBlank() || plain(title).equals(plain(app), ignoreCase = true)) app else "$app – $title"
+
+    private fun plain(s: String) = s.split(Regex("[\\s\u00A0\u202F]+")).filter { it.isNotEmpty() }.joinToString(" ")
 }
 
 /** What a Mac window slot remembers of its window, so it opens the same one next time. */

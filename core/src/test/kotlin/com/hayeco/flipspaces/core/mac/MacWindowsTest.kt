@@ -27,6 +27,8 @@ class MacWindowsTest {
     @Test fun theLabelSkipsAnEmptyTitle() {
         assertEquals("Notes", notes.label)
         assertEquals("Safari – Docs", safari2.label)
+        // The Mac titles App Store's window with a no-break space: the same name, said once.
+        assertEquals("App Store", MacWindowInfo(9, "App Store", "com.apple.AppStore", "App\u00A0Store", 1000f, 700f).label)
     }
 
     @Test fun thePictureFitsTheViewKeepingItsShape() {
