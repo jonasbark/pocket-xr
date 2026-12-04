@@ -19,6 +19,12 @@ class MacLinkService : Service() {
         MacLink.attach(this)
     }
 
+    /** Unreleased (Mac apps in the launcher): the Space asks for a Mac app to start ([launch]). */
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_LAUNCH) intent.getStringExtra(EXTRA_BUNDLE)?.let { MacLink.launch(it) }
+        return START_NOT_STICKY
+    }
+
     override fun onDestroy() {
         MacLink.detach()
         super.onDestroy()
@@ -33,6 +39,15 @@ class MacLinkService : Service() {
             if (!known) return
             runCatching { context.startService(Intent(context, MacLinkService::class.java)) }
                 .onFailure { Log.w(MacLink.TAG, "the Mac link could not start for the launcher: ${it.message}") }
+        }
+
+        private const val ACTION_LAUNCH = "com.hayeco.flipspaces.mac.LAUNCH"
+        private const val EXTRA_BUNDLE = "bundle"
+
+        /** Starts the Mac app [bundle] on the connected Mac (the link lives in the Mac windows' process). */
+        fun launch(context: Context, bundle: String) {
+            runCatching { context.startService(Intent(context, MacLinkService::class.java).setAction(ACTION_LAUNCH).putExtra(EXTRA_BUNDLE, bundle)) }
+                .onFailure { Log.w(MacLink.TAG, "the Mac app $bundle could not be started: ${it.message}") }
         }
 
         fun stop(context: Context) {

@@ -12,4 +12,5 @@
     <string name="mac_pick_title">%1$s 上的視窗</string>
     <string name="mac_no_windows">Mac 尚未分享任何視窗。在 Mac 上開啟一個視窗，就會顯示在這裡。</string>
     <string name="mac_other_mac">其他 Mac</string>
+    <string name="mac_waiting_for_app">正在 Mac 上啟動 %1$s… 視窗開啟後會顯示在這裡。</string>
 </resources>

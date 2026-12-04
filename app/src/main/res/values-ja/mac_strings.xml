@@ -12,4 +12,5 @@
     <string name="mac_pick_title">%1$s のウインドウ</string>
     <string name="mac_no_windows">Mac はまだウインドウを共有していません。Mac でウインドウを開くとここに表示されます。</string>
     <string name="mac_other_mac">別の Mac</string>
+    <string name="mac_waiting_for_app">Mac で %1$s を起動しています… ウィンドウが開くとここに表示されます。</string>
 </resources>

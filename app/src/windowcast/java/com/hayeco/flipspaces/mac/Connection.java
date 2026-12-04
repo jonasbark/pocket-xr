@@ -20,9 +20,10 @@ import java.util.concurrent.Executors;
 public final class Connection {
     static final int LIST = 0x01, SUBSCRIBE = 0x02, UNSUBSCRIBE = 0x03, MOUSE = 0x04, TEXT = 0x05,
             KEY = 0x06, RESIZE = 0x07, KEYFRAME = 0x08, VIEWPORT = 0x09, PAUSE = 0x0A, PING = 0x0B, ACK = 0x0C,
-            HELLO = 0x0D, REFRESH = 0x0E, UDP_ACK = 0x0F, PROFILE = 0x10, CLOSE_WINDOW = 0x11;
+            HELLO = 0x0D, REFRESH = 0x0E, UDP_ACK = 0x0F, PROFILE = 0x10, CLOSE_WINDOW = 0x11,
+            LIST_APPS = 0x12, LAUNCH = 0x13;
     static final int WINDOWS = 0x81, CONFIG = 0x82, FRAME = 0x83, CLOSED = 0x84, PONG = 0x85,
-            UDP_READY = 0x86, UDP_ACTIVE = 0x87, AGENT_INFO = 0x88;
+            UDP_READY = 0x86, UDP_ACTIVE = 0x87, AGENT_INFO = 0x88, APPS = 0x89;
 
     /** Network profiles (see Profile.swift on the agent). */
     static final int NET_LAN = 0, NET_REMOTE_WIFI = 1, NET_CELLULAR = 2;
@@ -45,6 +46,8 @@ public final class Connection {
         void onFrame(Connection c, int id, boolean keyframe, long ptsUs, byte[] data, int offset, int length);
         void onClosed(Connection c, int id);
         void onAgentInfo(Connection c, String json);
+        /** Pocket XR: the Mac's installed apps (APPS), JSON. */
+        default void onApps(Connection c, String json) {}
         /** {kind, flags} for the HELLO, given where the agent turned out to be. */
         int[] initialProfile(Connection c);
     }
@@ -143,6 +146,9 @@ public final class Connection {
                 }
                 case WINDOWS:
                     listener.onWindows(this, new String(p, StandardCharsets.UTF_8));
+                    break;
+                case APPS:
+                    listener.onApps(this, new String(p, StandardCharsets.UTF_8));
                     break;
                 case CONFIG: {
                     int id = b.getInt(), pw = b.getInt(), ph = b.getInt();
@@ -290,6 +296,12 @@ public final class Connection {
     }
 
     void list() { send(LIST, new byte[0]); }
+
+    /** Pocket XR: the Mac's installed apps, answered with APPS (agents before it ignore it). */
+    void listApps() { send(LIST_APPS, new byte[0]); }
+
+    /** Pocket XR: start a Mac app by its bundle id; its window then comes in WINDOWS. */
+    void launch(String bundle) { send(LAUNCH, bundle.getBytes(StandardCharsets.UTF_8)); }
 
     void subscribe(int id, int boxW, int boxH) {
         send(SUBSCRIBE, ByteBuffer.allocate(12).putInt(id).putInt(boxW).putInt(boxH).array());

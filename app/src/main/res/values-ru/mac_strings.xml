@@ -12,4 +12,5 @@
     <string name="mac_pick_title">Окна на %1$s</string>
     <string name="mac_no_windows">Mac пока не показывает окон. Откройте окно на Mac, и оно появится здесь.</string>
     <string name="mac_other_mac">Другой Mac</string>
+    <string name="mac_waiting_for_app">Запуск %1$s на Mac… Окно появится здесь, как только откроется.</string>
 </resources>

@@ -104,4 +104,17 @@ class MacSharedTest {
         org.junit.Assert.assertEquals("com.apple.Safari.png", MacTile.iconFileName("com.apple.Safari"))
         org.junit.Assert.assertEquals("a_b_c.png", MacTile.iconFileName("a/b c"))
     }
+
+    @Test
+    fun theMacsAppsGoThroughTheSharedFileAndBecomeTiles() {
+        val apps = listOf(MacAppInfo("com.apple.TextEdit", "TextEdit"), MacAppInfo("com.apple.Safari", "Safari\tBeta"))
+        val shared = MacShared(true, "MacBook", listOf(notes), emptyMap(), apps)
+        val back = MacShared.decode(shared.encode())
+        assertEquals(listOf(MacAppInfo("com.apple.TextEdit", "TextEdit"), MacAppInfo("com.apple.Safari", "Safari Beta")), back.apps)
+        val tiles = MacAppTile.tiles(back, "own.pkg")
+        assertEquals(listOf("TextEdit", "Safari Beta"), tiles.map { it.label })
+        assertTrue(tiles.all { MacAppTile.isTile(it) && !MacTile.isTile(it) })
+        assertEquals("com.apple.TextEdit", MacAppTile.bundleOf(tiles[0]))
+        assertEquals(emptyList<Any>(), MacAppTile.tiles(back.copy(connected = false), "own.pkg"))
+    }
 }

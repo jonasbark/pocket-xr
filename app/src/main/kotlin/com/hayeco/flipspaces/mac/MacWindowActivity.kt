@@ -240,6 +240,11 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
         pageBody.removeAllViews()
         addressField = null
         title(getString(R.string.mac_pick_title, MacLink.macName ?: MacLink.host ?: ""))
+        // Unreleased (Mac apps in the launcher): an app started from the launcher shows here once its window is listed.
+        store.choice?.let { c ->
+            val name = MacLink.apps.firstOrNull { it.bundle == c.bundle }?.name ?: c.bundle
+            text(getString(R.string.mac_waiting_for_app, name))
+        }
         val taken = MacLink.takenExcept(slot)
         val free = MacLink.windows.filter { it.id !in taken }
         if (free.isEmpty()) text(getString(R.string.mac_no_windows))

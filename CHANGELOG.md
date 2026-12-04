@@ -42,6 +42,9 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   drag now comes to the front. Dropping a window at the left or right edge snaps it to that half, at a corner to that
   quarter, and at the top to the full screen. A tap on the icon of the window already in front sends it behind the
   others, and the window now in front takes focus.
+- **Apps on the Mac start from the launcher.** All apps lists the connected Mac's apps too, with their Mac icons and a
+  small laptop on the corner (Mac windows' tiles have it too). A tap starts the app on the Mac and opens its window in
+  the Space as soon as the Mac shows it.
 - **A window filling the phone's screen can be moved and resized again.** Fill screen and the snaps used the screen
   edge to edge, which put a window's Move pill and buttons, its grab band and its resize corner off the screen. Snaps
   now leave room for them at the screen's edges.

@@ -4185,6 +4185,11 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 logLauncher("PC VR tile")
                 com.hayeco.flipspaces.pcvr.PcVrSession.open("the launcher's PC VR tile")
             }
+            // Unreleased (Mac apps in the launcher): a Mac app's tile starts it on the Mac and opens its window.
+            is com.hayeco.flipspaces.core.spatial.XrLauncherAction.Launch if com.hayeco.flipspaces.core.mac.MacAppTile.isTile(action.app) -> {
+                pickForPanel = null
+                openMacApp(action.app, action.at.yawDeg to action.at.pitchDeg)
+            }
             // Unreleased (Mac windows in the launcher): a Mac window's tile opens it in a Space window of its own.
             is com.hayeco.flipspaces.core.spatial.XrLauncherAction.Launch if com.hayeco.flipspaces.core.mac.MacTile.isTile(action.app) -> {
                 pickForPanel = null
@@ -4422,10 +4427,17 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                         xr.macTiles = tiles
                         Log.i(tag, "launcher: ${tiles.size} Mac window tiles${if (c.shared.connected) " from ${c.shared.macName}" else " (the Mac is not connected)"}")
                     }
+                    val appTiles = com.hayeco.flipspaces.core.mac.MacAppTile.tiles(c.shared, context.packageName)
+                    if (appTiles != macAppTiles) {
+                        macAppTiles = appTiles
+                        xr.setApps(phoneApps + appTiles)
+                        Log.i(tag, "launcher: ${appTiles.size} Mac apps among All apps")
+                    }
                 }
                 is SpaceCommand.LauncherApps -> {
                     launcher.setApps(c.apps)
-                    xr.setApps(c.apps)
+                    phoneApps = c.apps
+                    xr.setApps(c.apps + macAppTiles)
                     // PC VR pinned once, at the front, for everyone; unpinning it later is their choice.
                     // PC VR is a built-in button now, not an app tile: a tile pinned by earlier test builds is taken out.
                     val oldTile = com.hayeco.flipspaces.pcvr.PcVrSession.tile(context.packageName).key
@@ -4542,6 +4554,31 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         setLayout(if (inView) layout.raise(id) else layout.bringTo(id, yaw, pitch), commit = true)
         focus(id)
         Log.i(PANEL_TAG, "bar: panel $id ${p.label} ${if (inView) "raised" else "brought in front"} and focused")
+    }
+
+    /** The phone's own apps for the launcher, and the Mac's apps shown after them among All apps. */
+    private var phoneApps: List<AppEntry> = emptyList()
+    private var macAppTiles: List<AppEntry> = emptyList()
+
+    /**
+     * Unreleased (Mac apps in the launcher, Jonas: "I should be able to launch apps on the connected macbooks"): the Mac
+     * starts the app, and a free Mac window slot opens set to it ([com.hayeco.flipspaces.mac.MacSlotStore]), so it shows
+     * the app's window as soon as the Mac lists it: an app with a window no Space window shows yet shows that one.
+     */
+    private fun openMacApp(tile: AppEntry, at: Pair<Float, Float>) {
+        val slots = com.hayeco.flipspaces.mac.MacWindowSlots
+        val bundle = com.hayeco.flipspaces.core.mac.MacAppTile.bundleOf(tile)
+        com.hayeco.flipspaces.mac.MacLinkService.launch(context, bundle)
+        val open = layout.panels.map { it.activityName }.toSet()
+        val free = (0 until slots.COUNT).firstOrNull { slots.activity(it) !in open }
+        if (free == null) {
+            Log.i(tag, "launcher: Mac app ${tile.label} started; all ${slots.COUNT} Mac windows are open, so none shows it")
+        } else {
+            com.hayeco.flipspaces.mac.MacSlotStore(context, free).choice = com.hayeco.flipspaces.core.mac.MacSlotChoice(bundle, "")
+            Log.i(tag, "launcher: Mac app ${tile.label} started; its window opens in Mac window ${free + 1}")
+            addApp(AppEntry(tile.label, context.packageName, slots.activity(free)), inFrontOfGaze = true, at = at)
+        }
+        launcher.close()
     }
 
     /** Unreleased (Mac windows in the launcher): what the Mac windows' process last said ([com.hayeco.flipspaces.mac.MacLink]). */

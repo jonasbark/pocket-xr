@@ -520,10 +520,16 @@ internal class LauncherGl(private val context: Context) {
      * gives one smaller than [px], so a bitmap icon is not scaled up; else what Android gives (a theme's or icon pack's
      * replacement included).
      */
+    /** A Mac window's or a Mac app's tile ([com.hayeco.flipspaces.core.mac.MacTile], [com.hayeco.flipspaces.core.mac.MacAppTile]). */
+    private fun macTile(app: AppEntry) =
+        com.hayeco.flipspaces.core.mac.MacTile.isTile(app) || com.hayeco.flipspaces.core.mac.MacAppTile.isTile(app)
+
     private fun sourceIcon(app: AppEntry, px: Int): Drawable {
         // Unreleased (Mac windows in the launcher): a Mac window's tile has its Mac app's icon, as the Mac sent it.
-        if (com.hayeco.flipspaces.core.mac.MacTile.isTile(app)) {
-            val file = java.io.File(com.hayeco.flipspaces.mac.MacSharedFiles.icons(context), com.hayeco.flipspaces.core.mac.MacTile.iconFileName(com.hayeco.flipspaces.core.mac.MacTile.bundleOf(app)))
+        if (macTile(app)) {
+            val bundle = if (com.hayeco.flipspaces.core.mac.MacTile.isTile(app)) com.hayeco.flipspaces.core.mac.MacTile.bundleOf(app)
+                else com.hayeco.flipspaces.core.mac.MacAppTile.bundleOf(app)
+            val file = java.io.File(com.hayeco.flipspaces.mac.MacSharedFiles.icons(context), com.hayeco.flipspaces.core.mac.MacTile.iconFileName(bundle))
             android.graphics.BitmapFactory.decodeFile(file.path)?.let { return android.graphics.drawable.BitmapDrawable(context.resources, it) }
             return context.getDrawable(R.drawable.ic_launcher_foreground) ?: context.packageManager.defaultActivityIcon
         }
@@ -584,6 +590,13 @@ internal class LauncherGl(private val context: Context) {
         }
         val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN) }
         c.drawPath(shape, mask)
+        // Unreleased (Mac apps in the launcher): a laptop on a Mac tile's corner, as in the phone's bar, so Safari on the
+        // Mac is not taken for an app on the phone. Drawn after the shape is cut, so the corner keeps it.
+        if (macTile(app)) context.getDrawable(R.drawable.ic_mac_badge)?.let { badge ->
+            val b = (size * 0.4f).toInt()
+            badge.setBounds(size - b, size - b, size, size)
+            badge.draw(c)
+        }
         return bmp
     }
 

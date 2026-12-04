@@ -18,6 +18,9 @@ data class MacWindowInfo(val id: Int, val app: String, val bundle: String, val t
     private fun plain(s: String) = s.split(Regex("[\\s\u00A0\u202F]+")).filter { it.isNotEmpty() }.joinToString(" ")
 }
 
+/** Unreleased (Mac apps in the launcher, Jonas: "I should be able to launch apps on the connected macbooks"): an app installed on the Mac. */
+data class MacAppInfo(val bundle: String, val name: String)
+
 /** What a Mac window slot remembers of its window, so it opens the same one next time. */
 data class MacSlotChoice(val bundle: String, val title: String)
 
@@ -143,6 +146,8 @@ data class MacShared(
     val windows: List<MacWindowInfo>,
     /** Slot (0 to 7) to the id of the Mac window it shows. */
     val shown: Map<Int, Int>,
+    /** Unreleased (Mac apps in the launcher): the apps installed on the Mac, which the launcher can start. */
+    val apps: List<MacAppInfo> = emptyList(),
 ) {
     fun encode(): String = buildString {
         append("C\t").append(if (connected) 1 else 0).append('\n')
@@ -152,6 +157,7 @@ data class MacShared(
                 .append(clean(w.title)).append('\t').append(w.widthPt).append('\t').append(w.heightPt).append('\n')
         }
         for ((slot, id) in shown) append("S\t").append(slot).append('\t').append(id).append('\n')
+        for (a in apps) append("A\t").append(clean(a.bundle)).append('\t').append(clean(a.name)).append('\n')
     }
 
     companion object {
@@ -162,6 +168,7 @@ data class MacShared(
             var name = ""
             val windows = ArrayList<MacWindowInfo>()
             val shown = HashMap<Int, Int>()
+            val apps = ArrayList<MacAppInfo>()
             for (line in text.lineSequence()) {
                 val f = line.split('\t')
                 when (f[0]) {
@@ -171,9 +178,10 @@ data class MacShared(
                         windows += MacWindowInfo(id, f[3], f[2], f[4], f[5].toFloatOrNull() ?: 1200f, f[6].toFloatOrNull() ?: 800f)
                     }
                     "S" -> { val s = f.getOrNull(1)?.toIntOrNull(); val id = f.getOrNull(2)?.toIntOrNull(); if (s != null && id != null) shown[s] = id }
+                    "A" -> if (f.size >= 3 && f[1].isNotEmpty()) apps += MacAppInfo(f[1], f[2])
                 }
             }
-            return MacShared(connected, name, windows, shown)
+            return MacShared(connected, name, windows, shown, apps)
         }
 
         private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
@@ -210,4 +218,23 @@ object MacTile {
 
     /** A bundle id as a file name for its icon (letters, digits, dots, dashes and underscores). */
     fun iconFileName(bundle: String): String = bundle.map { if (it.isLetterOrDigit() || it in ".-_") it else '_' }.joinToString("") + ".png"
+}
+
+/**
+ * Unreleased (Mac apps in the launcher, Jonas: "I should be able to launch apps on the connected macbooks"): each app
+ * installed on the connected Mac is a tile among All apps, with its Mac icon; a tap starts it on the Mac and opens its
+ * window in a Space window. A tile is an [com.hayeco.flipspaces.core.AppEntry] whose activity name names the app.
+ */
+object MacAppTile {
+    private const val PREFIX = "mac-app:"
+
+    /** The tiles for [shared]: none while the Mac is not connected. */
+    fun tiles(shared: MacShared, ownPackage: String): List<com.hayeco.flipspaces.core.AppEntry> =
+        if (!shared.connected) emptyList()
+        else shared.apps.map { com.hayeco.flipspaces.core.AppEntry(it.name, ownPackage, "$PREFIX${it.bundle}") }
+
+    fun isTile(app: com.hayeco.flipspaces.core.AppEntry): Boolean = app.activityName.startsWith(PREFIX)
+
+    /** The Mac app's bundle id, for a tile. */
+    fun bundleOf(app: com.hayeco.flipspaces.core.AppEntry): String = app.activityName.removePrefix(PREFIX)
 }

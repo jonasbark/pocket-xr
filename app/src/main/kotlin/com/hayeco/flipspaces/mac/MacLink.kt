@@ -48,6 +48,10 @@ object MacLink : Connection.Listener {
     @Volatile var port: Int = DEFAULT_PORT
         private set
 
+    /** Unreleased (Mac apps in the launcher): the apps installed on the Mac (APPS), asked for once a connection. */
+    @Volatile var apps: List<com.hayeco.flipspaces.core.mac.MacAppInfo> = emptyList()
+        private set
+
     /** The Mac's name as its agent says it (AGENT_INFO), else the address. */
     @Volatile var macName: String? = null
         private set
@@ -139,6 +143,14 @@ object MacLink : Connection.Listener {
     fun resize(id: Int, wPt: Float, hPt: Float) { connection?.resize(id, wPt, hPt) }
     fun closeWindow(id: Int) { connection?.closeWindow(id) }
 
+    /** Unreleased (Mac apps in the launcher): starts a Mac app; its window then comes in the Mac's window list. */
+    fun launch(bundle: String) {
+        val c = connection
+        if (c == null || state != State.CONNECTED) { Log.i(TAG, "launch $bundle: the Mac is not connected"); return }
+        Log.i(TAG, "launch $bundle on the Mac")
+        c.launch(bundle)
+    }
+
     // Connection.Listener, on the reader thread.
 
     override fun onConnected(c: Connection) {
@@ -146,6 +158,7 @@ object MacLink : Connection.Listener {
         lastError = null
         Log.i(TAG, "connected to the Mac at $host:$port")
         c.list()
+        c.listApps()
         main.post { setState(State.CONNECTED); main.removeCallbacks(ping); main.postDelayed(ping, PING_MS) }
     }
 
@@ -156,6 +169,7 @@ object MacLink : Connection.Listener {
         main.post {
             if (c !== connection) return@post
             windows = emptyList()
+            apps = emptyList()
             setState(if (c.closedByUser()) State.IDLE else State.DOWN)
             if (!c.closedByUser() && users > 0) main.postDelayed(retry, RETRY_MS)
         }
@@ -172,6 +186,19 @@ object MacLink : Connection.Listener {
         }.getOrElse { Log.w(TAG, "the Mac's window list could not be read: ${it.message}"); return }
         Log.i(TAG, "the Mac shares ${list.size} windows")
         main.post { windows = list; changed() }
+    }
+
+    override fun onApps(c: Connection, json: String) {
+        val list = runCatching {
+            val arr = JSONArray(json)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                saveIcon(o.optString("bundle"), o.optString("icon"))
+                com.hayeco.flipspaces.core.mac.MacAppInfo(o.optString("bundle"), o.optString("name"))
+            }.filter { it.bundle.isNotEmpty() && it.name.isNotEmpty() }
+        }.getOrElse { Log.w(TAG, "the Mac's app list could not be read: ${it.message}"); return }
+        Log.i(TAG, "the Mac has ${list.size} apps")
+        main.post { apps = list; changed() }
     }
 
     /** The Mac app's icon (a 64 px PNG, sent once a connection per app), kept for the launcher's tiles. */
@@ -234,7 +261,7 @@ object MacLink : Connection.Listener {
      */
     private fun publish() {
         val ctx = appContext ?: return
-        val shared = com.hayeco.flipspaces.core.mac.MacShared(state == State.CONNECTED, macName ?: host ?: "", windows, HashMap(claims))
+        val shared = com.hayeco.flipspaces.core.mac.MacShared(state == State.CONNECTED, macName ?: host ?: "", windows, HashMap(claims), apps)
         runCatching {
             val file = MacSharedFiles.state(ctx)
             val tmp = java.io.File(file.parentFile, file.name + ".tmp")
