@@ -28,16 +28,23 @@ object MacWindowSlots {
     fun activity(slot: Int): String = activities[slot]
 }
 
-/** Which Mac window a slot shows, kept so it comes back after a restart (the Mac's window ids change). */
-class MacSlotStore(context: Context, private val slot: Int) {
-    private val prefs = context.getSharedPreferences("mac_slots", Context.MODE_PRIVATE)
+/**
+ * Which Mac window a slot shows, kept so it comes back after a restart (the Mac's window ids change). A plain file, not
+ * preferences: the Space's process writes it too, when a launcher tile opens a Mac window in this slot.
+ */
+class MacSlotStore(context: Context, slot: Int) {
+    private val file = java.io.File(context.filesDir, "mac_slot_$slot")
 
     var choice: MacSlotChoice?
-        get() = prefs.getString("bundle_$slot", null)?.let { MacSlotChoice(it, prefs.getString("title_$slot", "") ?: "") }
+        get() = runCatching { file.readText() }.getOrNull()?.split('\n')?.takeIf { it.size >= 2 && it[0].isNotEmpty() }?.let { MacSlotChoice(it[0], it[1]) }
         set(value) {
-            val e = prefs.edit()
-            if (value == null) e.remove("bundle_$slot").remove("title_$slot")
-            else e.putString("bundle_$slot", value.bundle).putString("title_$slot", value.title)
-            e.apply()
+            if (value == null) file.delete()
+            else runCatching { file.writeText("${value.bundle.replace('\n', ' ')}\n${value.title.replace('\n', ' ')}") }
         }
+}
+
+/** Where the Mac windows' process leaves what the Space shows as launcher tiles ([com.hayeco.flipspaces.core.mac.MacShared]). */
+object MacSharedFiles {
+    fun state(context: Context) = java.io.File(context.filesDir, "mac_shared")
+    fun icons(context: Context) = java.io.File(context.filesDir, "mac_icons")
 }

@@ -72,6 +72,8 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
         removeCallbacks(hide)
         if (!open) fade(true)
         postDelayed(hide, HIDE_MS)
+        removeCallbacks(dockTick)
+        post(dockTick)
     }
 
     private fun fade(on: Boolean) {
@@ -124,6 +126,118 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
         menu.show()
     }
 
+    // ---- Unreleased (the bar's window icons, Jonas, 4 Dec 2026: "the macOS app switcher (and in fact the one for the
+    // Android apps displayed) should be part of the bottom buttons"): a taskbar after the buttons. ----
+
+    /** The windows open in the Space, then the Mac's windows not open yet; scrolls when there are more than fit. */
+    private val dock = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+    }
+    private val dockScroll = android.widget.HorizontalScrollView(context).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(dock)
+    }
+    private val dockDivider = View(context).apply { setBackgroundColor(0x33FFFFFF) }
+
+    /** The Mac's windows, as the Mac windows' process last wrote them ([com.hayeco.flipspaces.mac.MacLink]). */
+    private var mac = com.hayeco.flipspaces.core.mac.MacShared.NONE
+    private var dockShown: String? = null
+    private val icons = HashMap<String, android.graphics.drawable.Drawable?>()
+
+    fun setMac(shared: com.hayeco.flipspaces.core.mac.MacShared) {
+        mac = shared
+        refreshDock()
+    }
+
+    private val dockTick = object : Runnable {
+        override fun run() {
+            refreshDock()
+            if (button.visibility == View.VISIBLE) postDelayed(this, 1000)
+        }
+    }
+
+    /** One icon per window, rebuilt only when the windows, their focus or the Mac's change. */
+    private fun refreshDock() {
+        val state = SpaceSession.state.value
+        val shownMac = mac.shown.values.toSet()
+        val macFree = if (mac.connected) mac.windows.filter { it.id !in shownMac } else emptyList()
+        val sig = state.panels.joinToString { "${it.id}:${it.activityName}:${it.label}" } + "|${state.focusedPanelId}|" +
+            macFree.joinToString { "${it.id}:${it.bundle}" } + "|" + mac.shown
+        if (sig == dockShown) return
+        dockShown = sig
+        dock.removeAllViews()
+        for (p in state.panels) {
+            dock.addView(dockIcon(panelIcon(p), p.label, running = true, focused = p.id == state.focusedPanelId,
+                onLong = { v -> closeMenu(v, p.id) }) { SpaceSession.send(SpaceCommand.ShowWindow(p.id)) })
+        }
+        if (macFree.isNotEmpty() && state.panels.isNotEmpty()) dock.addView(View(context).apply { setBackgroundColor(0x33FFFFFF) },
+            LinearLayout.LayoutParams(dp(1), dp(28)).apply { marginStart = dp(6); marginEnd = dp(6) })
+        for (w in macFree) {
+            val label = "${context.getString(R.string.mac_window_title)}: ${w.label}"
+            dock.addView(dockIcon(macIcon(w.bundle), label, running = false, focused = false, onLong = null) {
+                SpaceSession.send(SpaceCommand.OpenMacWindow(w.id))
+            })
+        }
+        val any = dock.childCount > 0
+        dockScroll.visibility = if (any) View.VISIBLE else View.GONE
+        dockDivider.visibility = if (any) View.VISIBLE else View.GONE
+    }
+
+    /** An icon with a dot under it while its window is open in the Space, a bright one for the focused window. */
+    private fun dockIcon(icon: android.graphics.drawable.Drawable?, label: String, running: Boolean, focused: Boolean, onLong: ((View) -> Unit)?, onClick: () -> Unit): View {
+        val cell = FrameLayout(context)
+        val img = android.widget.ImageView(context).apply {
+            setImageDrawable(icon ?: context.getDrawable(R.drawable.ic_launcher_foreground))
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            alpha = if (running) 1f else 0.75f
+        }
+        cell.addView(img, LayoutParams(dp(36), dp(36), Gravity.CENTER))
+        if (running) cell.addView(View(context).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(if (focused) Color.WHITE else 0x80FFFFFF.toInt()) }
+        }, LayoutParams(dp(if (focused) 6 else 4), dp(if (focused) 6 else 4), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(1) })
+        cell.contentDescription = label
+        cell.tooltipText = label
+        cell.background = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x40FFFFFF), null,
+            GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(Color.WHITE) },
+        )
+        cell.setOnClickListener { touched(); onClick() }
+        if (onLong != null) cell.setOnLongClickListener { touched(); onLong(it); true }
+        cell.layoutParams = LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginStart = dp(1); marginEnd = dp(1) }
+        return cell
+    }
+
+    /** Long press on a window's icon: Close, as the window's own bar has. */
+    private fun closeMenu(anchor: View, panelId: Int) {
+        val menu = android.widget.PopupMenu(android.view.ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault), anchor)
+        menu.menu.add(0, CLOSE_ITEM, 0, R.string.spatial_card_close_window)
+        menu.setOnMenuItemClickListener { SpaceSession.send(SpaceCommand.Remove(panelId)); true }
+        menu.setOnDismissListener { menuOpen = false; touched() }
+        menuOpen = true
+        menu.show()
+    }
+
+    /** A window's icon: a Mac window's is its Mac app's, an app's its own. */
+    private fun panelIcon(p: PanelInfo): android.graphics.drawable.Drawable? {
+        val slot = com.hayeco.flipspaces.mac.MacWindowSlots.slotOf(p.activityName)
+        if (slot >= 0) {
+            val bundle = mac.shown[slot]?.let { id -> mac.windows.firstOrNull { it.id == id } }?.bundle
+            if (bundle != null) return macIcon(bundle)
+        }
+        val key = "${p.packageName}/${p.activityName}"
+        return icons.getOrPut(key) {
+            val pm = context.packageManager
+            runCatching { pm.getActivityIcon(android.content.ComponentName(p.packageName, p.activityName)) }.getOrNull()
+                ?: runCatching { pm.getApplicationIcon(p.packageName) }.getOrNull()
+        }
+    }
+
+    private fun macIcon(bundle: String): android.graphics.drawable.Drawable? = icons.getOrPut("mac:$bundle") {
+        val file = java.io.File(com.hayeco.flipspaces.mac.MacSharedFiles.icons(context), com.hayeco.flipspaces.core.mac.MacTile.iconFileName(bundle))
+        android.graphics.BitmapFactory.decodeFile(file.path)?.let { android.graphics.drawable.BitmapDrawable(resources, it) }
+    }
+
     /** Back, the launcher, Recentre, the keyboard, Close: the trackpad's buttons a touched Space still needs. */
     private val button = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -141,6 +255,10 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
         addView(control(R.drawable.ic_arrange, R.string.local_windows) { windowsMenu(it) }, size)
         addView(control(R.drawable.ic_cover_keyboard, R.string.local_keyboard) { show(true) }, size)
         addView(control(R.drawable.ic_close, R.string.space_home_close) { close() }, size)
+        addView(dockDivider, LinearLayout.LayoutParams(dp(1), dp(32)).apply { marginStart = dp(6); marginEnd = dp(6) })
+        addView(dockScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(52)))
+        dockDivider.visibility = View.GONE
+        dockScroll.visibility = View.GONE
     }
 
     private val field = EditText(context).apply {
@@ -197,7 +315,7 @@ class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -
     }
 
     init {
-        addView(button, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16) })
+        addView(button, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16); marginStart = dp(16); marginEnd = dp(16) })
         addView(bar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         // The window does not resize for the keyboard (the Space's picture would change size): the bar rises over it.
         setOnApplyWindowInsetsListener { _, insets ->

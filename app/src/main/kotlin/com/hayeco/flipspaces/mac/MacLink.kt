@@ -117,6 +117,7 @@ object MacLink : Connection.Listener {
     fun claim(slot: Int, id: Int, sink: Sink) {
         claims.put(slot, id)?.takeIf { it != id }?.let { old -> sinks.remove(old); connection?.unsubscribe(old) }
         sinks[id] = sink
+        publish()
     }
 
     /** [slot] shows nothing any more: its window's stream stops (the agent gives the Mac window back its own size). */
@@ -124,6 +125,7 @@ object MacLink : Connection.Listener {
         val id = claims.remove(slot) ?: return
         sinks.remove(id)
         connection?.unsubscribe(id)
+        publish()
     }
 
     fun subscribe(id: Int, boxW: Int, boxH: Int) { connection?.subscribe(id, boxW, boxH) }
@@ -164,11 +166,24 @@ object MacLink : Connection.Listener {
             val arr = JSONArray(json)
             (0 until arr.length()).map { i ->
                 val o = arr.getJSONObject(i)
+                saveIcon(o.optString("bundle"), o.optString("icon"))
                 MacWindowInfo(o.getInt("id"), o.optString("app"), o.optString("bundle"), o.optString("title"), o.optDouble("w", 1200.0).toFloat(), o.optDouble("h", 800.0).toFloat())
             }
         }.getOrElse { Log.w(TAG, "the Mac's window list could not be read: ${it.message}"); return }
         Log.i(TAG, "the Mac shares ${list.size} windows")
         main.post { windows = list; changed() }
+    }
+
+    /** The Mac app's icon (a 64 px PNG, sent once a connection per app), kept for the launcher's tiles. */
+    private fun saveIcon(bundle: String, base64: String) {
+        val ctx = appContext ?: return
+        if (bundle.isEmpty() || base64.isEmpty()) return
+        runCatching {
+            val dir = MacSharedFiles.icons(ctx).apply { mkdirs() }
+            val png = android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
+            val file = java.io.File(dir, com.hayeco.flipspaces.core.mac.MacTile.iconFileName(bundle))
+            if (!file.exists() || file.length() != png.size.toLong()) file.writeBytes(png)
+        }
     }
 
     override fun onConfig(c: Connection, id: Int, pixelW: Int, pixelH: Int, pointW: Float, pointH: Float, codec: Int) {
@@ -208,7 +223,25 @@ object MacLink : Connection.Listener {
         changed()
     }
 
-    private fun changed() = listeners.forEach { it() }
+    private fun changed() {
+        listeners.forEach { it() }
+        publish()
+    }
+
+    /**
+     * What the Space shows as launcher tiles: the Mac's windows while it is connected, and which slot shows which
+     * ([com.hayeco.flipspaces.core.mac.MacShared]). Written whole and renamed into place, so the Space never reads half.
+     */
+    private fun publish() {
+        val ctx = appContext ?: return
+        val shared = com.hayeco.flipspaces.core.mac.MacShared(state == State.CONNECTED, macName ?: host ?: "", windows, HashMap(claims))
+        runCatching {
+            val file = MacSharedFiles.state(ctx)
+            val tmp = java.io.File(file.parentFile, file.name + ".tmp")
+            tmp.writeText(shared.encode())
+            tmp.renameTo(file)
+        }
+    }
 
     private val hevc: Boolean by lazy {
         runCatching {

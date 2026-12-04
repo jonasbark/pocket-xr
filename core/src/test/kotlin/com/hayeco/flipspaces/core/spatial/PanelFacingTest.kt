@@ -64,6 +64,16 @@ class PanelFacingTest {
         assertEquals("$snap bottom", b, e[3], 1e-3f)
     }
 
+    @Test fun aWindowIsInViewWhileItsMiddleIsOnTheScreen() {
+        val p = SpacePanel(1, "Chrome", "pkg", "act", yawDeg = 30f, pitchDeg = 0f)
+        val half = view.horizontalFovDeg / 2f
+        org.junit.Assert.assertTrue(LocalView.inView(p, view, viewYawDeg = 30f))
+        org.junit.Assert.assertTrue(LocalView.inView(p, view, viewYawDeg = 30f - half + 1f))
+        org.junit.Assert.assertFalse(LocalView.inView(p, view, viewYawDeg = 30f - half - 1f))
+        org.junit.Assert.assertFalse(LocalView.inView(p.copy(yawDeg = 170f), view, viewYawDeg = -170f + half + 1f))
+        org.junit.Assert.assertTrue(LocalView.inView(p.copy(yawDeg = 175f), view, viewYawDeg = -175f))
+    }
+
     @Test fun fillScreenCoversTheWholeView() {
         assertCovers(LocalView.Snap.FULL, -1f, 1f, 1f, -1f)
         val f = LocalView.place(side.copy(appWidthDp = 900f, appHeightDp = 600f, displayAreaDeg2 = 1200f), view, 20f, LocalView.Snap.FULL)

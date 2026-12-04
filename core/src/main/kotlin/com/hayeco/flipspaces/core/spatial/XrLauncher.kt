@@ -647,6 +647,18 @@ class XrLauncher {
         clampScroll()
     }
 
+    /**
+     * Unreleased (Mac windows in the launcher): the Mac's windows as tiles on the home page, after the pinned apps, as
+     * many as the tray has room for ([com.hayeco.flipspaces.core.mac.MacTile]).
+     */
+    var macTiles: List<AppEntry> = emptyList()
+
+    /** The home tray's tiles: the pinned apps, then the Mac's windows. */
+    fun homeTiles(): List<AppEntry> {
+        val pins = pinnedApps()
+        return pins + macTiles.take((LauncherGrid.PIN_LIMIT - pins.size).coerceAtLeast(0))
+    }
+
     fun setPinned(keys: List<String>) {
         pinnedKeys = keys.distinct().take(LauncherGrid.PIN_LIMIT)
     }
@@ -778,7 +790,7 @@ class XrLauncher {
         if (page == 0) {
             val out = ArrayList<LauncherItem>()
             LauncherGrid.buttons(buttons.size).forEachIndexed { i, r -> out += LauncherItem.Button(buttons[i], r) }
-            val pins = pinnedApps()
+            val pins = homeTiles()
             LauncherGrid.pinnedCells(pins.size).forEachIndexed { i, r -> out += LauncherItem.App(pins[i], 0, i, r) }
             return out
         }
@@ -1046,6 +1058,8 @@ class XrLauncher {
 
     private fun openMenu(placed: PlacedItem, nowMs: Long) {
         val item = placed.item as? LauncherItem.App ?: return
+        // A Mac window's tile has no App info and is not pinned: it is there while the Mac shares the window.
+        if (com.hayeco.flipspaces.core.mac.MacTile.isTile(item.app)) return
         val pinned = item.app.key in pinnedKeys
         val items = listOf(LauncherMenuItem.APP_INFO, if (pinned) LauncherMenuItem.UNPIN else LauncherMenuItem.PIN)
         val icon = placed.icon

@@ -130,3 +130,84 @@ class MacTouch(private val slopPx: Float) {
         const val HOLD_MS = 450L
     }
 }
+
+/**
+ * Unreleased (Mac windows in the launcher, Jonas, 4 Dec 2026: "once I closed the macOS window, I don't know how to open
+ * one again"): what the Mac windows' process (`:mac`, which holds the one link the agent allows) tells the Space, through
+ * a small file: whether the Mac is connected, its name, the windows it shares, and which Mac window slot shows which.
+ * One line per fact, tab-separated, so a title's own characters cannot break it.
+ */
+data class MacShared(
+    val connected: Boolean,
+    val macName: String,
+    val windows: List<MacWindowInfo>,
+    /** Slot (0 to 7) to the id of the Mac window it shows. */
+    val shown: Map<Int, Int>,
+) {
+    fun encode(): String = buildString {
+        append("C\t").append(if (connected) 1 else 0).append('\n')
+        append("M\t").append(clean(macName)).append('\n')
+        for (w in windows) {
+            append("W\t").append(w.id).append('\t').append(clean(w.bundle)).append('\t').append(clean(w.app)).append('\t')
+                .append(clean(w.title)).append('\t').append(w.widthPt).append('\t').append(w.heightPt).append('\n')
+        }
+        for ((slot, id) in shown) append("S\t").append(slot).append('\t').append(id).append('\n')
+    }
+
+    companion object {
+        val NONE = MacShared(false, "", emptyList(), emptyMap())
+
+        fun decode(text: String): MacShared {
+            var connected = false
+            var name = ""
+            val windows = ArrayList<MacWindowInfo>()
+            val shown = HashMap<Int, Int>()
+            for (line in text.lineSequence()) {
+                val f = line.split('\t')
+                when (f[0]) {
+                    "C" -> connected = f.getOrNull(1) == "1"
+                    "M" -> name = f.getOrNull(1).orEmpty()
+                    "W" -> if (f.size >= 7) f[1].toIntOrNull()?.let { id ->
+                        windows += MacWindowInfo(id, f[3], f[2], f[4], f[5].toFloatOrNull() ?: 1200f, f[6].toFloatOrNull() ?: 800f)
+                    }
+                    "S" -> { val s = f.getOrNull(1)?.toIntOrNull(); val id = f.getOrNull(2)?.toIntOrNull(); if (s != null && id != null) shown[s] = id }
+                }
+            }
+            return MacShared(connected, name, windows, shown)
+        }
+
+        private fun clean(s: String) = s.replace('\t', ' ').replace('\n', ' ').replace('\r', ' ')
+    }
+}
+
+/**
+ * Unreleased (Mac windows in the launcher): each window the Mac shares is a tile on the launcher's home page, after the
+ * pinned apps, with the Mac app's own icon; a tap opens it in a Space window (or brings it to the front, when one already
+ * shows it). A tile is an [com.hayeco.flipspaces.core.AppEntry] whose activity name says which Mac window it is.
+ */
+object MacTile {
+    private const val PREFIX = "mac-window:"
+
+    /** The tiles for [shared]: none while the Mac is not connected. One window of an app is named by the app, several by their titles. */
+    fun tiles(shared: MacShared, ownPackage: String): List<com.hayeco.flipspaces.core.AppEntry> {
+        if (!shared.connected) return emptyList()
+        val perApp = shared.windows.groupingBy { it.bundle }.eachCount()
+        return shared.windows.map { w ->
+            val label = if ((perApp[w.bundle] ?: 0) > 1 && w.title.isNotBlank()) w.title else w.app
+            com.hayeco.flipspaces.core.AppEntry(label, ownPackage, "$PREFIX${w.id}:${w.bundle}")
+        }
+    }
+
+    fun isTile(app: com.hayeco.flipspaces.core.AppEntry): Boolean = app.activityName.startsWith(PREFIX)
+
+    /** The Mac window's id, for a tile. */
+    fun idOf(app: com.hayeco.flipspaces.core.AppEntry): Int? =
+        app.activityName.takeIf { it.startsWith(PREFIX) }?.removePrefix(PREFIX)?.substringBefore(':')?.toIntOrNull()
+
+    /** The Mac app's bundle id, for its icon. */
+    fun bundleOf(app: com.hayeco.flipspaces.core.AppEntry): String =
+        app.activityName.removePrefix(PREFIX).substringAfter(':', "")
+
+    /** A bundle id as a file name for its icon (letters, digits, dots, dashes and underscores). */
+    fun iconFileName(bundle: String): String = bundle.map { if (it.isLetterOrDigit() || it in ".-_") it else '_' }.joinToString("") + ".png"
+}

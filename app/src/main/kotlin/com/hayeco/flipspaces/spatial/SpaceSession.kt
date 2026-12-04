@@ -30,6 +30,18 @@ sealed interface SpaceCommand {
     /** The apps the launcher lists, loaded off the GL thread. */
     data class LauncherApps(val apps: List<AppEntry>) : SpaceCommand
 
+    /** Unreleased (Mac windows in the launcher): the Mac's windows, and which Mac window slot shows which. */
+    data class MacWindows(val shared: com.hayeco.flipspaces.core.mac.MacShared) : SpaceCommand
+
+    /**
+     * Unreleased (the bar's window icons): [panelId]'s icon was tapped: it comes to the top and has focus, brought in
+     * front first when it is off the screen.
+     */
+    data class ShowWindow(val panelId: Int) : SpaceCommand
+
+    /** Unreleased (the bar's Mac icons): open the Mac's window [macWindowId] in a Space window, as its launcher tile does. */
+    data class OpenMacWindow(val macWindowId: Int) : SpaceCommand
+
     /** A key typed while the launcher is open: [char], or null for backspace. */
     data class LauncherKey(val char: Char?) : SpaceCommand
 
@@ -94,7 +106,15 @@ sealed interface SpaceCommand {
     data class GlassesWarpChanged(val on: Boolean, val from: String) : SpaceCommand
 }
 
-data class PanelInfo(val id: Int, val label: String, val status: String, val displayId: Int?)
+data class PanelInfo(
+    val id: Int,
+    val label: String,
+    val status: String,
+    val displayId: Int?,
+    /** Unreleased (the bar's window icons): the app in the window, for its icon. */
+    val packageName: String = "",
+    val activityName: String = "",
+)
 
 data class SpaceSnapshot(
     val running: Boolean = false,

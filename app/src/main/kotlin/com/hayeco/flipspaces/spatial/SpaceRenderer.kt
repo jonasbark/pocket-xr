@@ -4182,6 +4182,11 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 logLauncher("PC VR tile")
                 com.hayeco.flipspaces.pcvr.PcVrSession.open("the launcher's PC VR tile")
             }
+            // Unreleased (Mac windows in the launcher): a Mac window's tile opens it in a Space window of its own.
+            is com.hayeco.flipspaces.core.spatial.XrLauncherAction.Launch if com.hayeco.flipspaces.core.mac.MacTile.isTile(action.app) -> {
+                pickForPanel = null
+                openMacTile(action.app, action.at.yawDeg to action.at.pitchDeg)
+            }
             is com.hayeco.flipspaces.core.spatial.XrLauncherAction.Launch -> pickForPanel?.let { id ->
                 // 0.5.85: the launcher was opened by a window's Switch app (All apps): the app goes into that window.
                 pickForPanel = null
@@ -4407,6 +4412,14 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
             when (val c = SpaceSession.commands.poll() ?: break) {
                 is SpaceCommand.AddApp -> addApp(c.app, c.inFrontOfGaze)
                 SpaceCommand.ToggleLauncher -> toggleLauncher()
+                is SpaceCommand.MacWindows -> {
+                    macShared = c.shared
+                    val tiles = com.hayeco.flipspaces.core.mac.MacTile.tiles(c.shared, context.packageName)
+                    if (tiles != xr.macTiles) {
+                        xr.macTiles = tiles
+                        Log.i(tag, "launcher: ${tiles.size} Mac window tiles${if (c.shared.connected) " from ${c.shared.macName}" else " (the Mac is not connected)"}")
+                    }
+                }
                 is SpaceCommand.LauncherApps -> {
                     launcher.setApps(c.apps)
                     xr.setApps(c.apps)
@@ -4441,6 +4454,12 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 is SpaceCommand.PanelKey -> panelKey(c)
                 SpaceCommand.TrackpadTouched -> keepFocus()
                 is SpaceCommand.Remove -> removePanel(c.panelId)
+                is SpaceCommand.ShowWindow -> showWindow(c.panelId)
+                is SpaceCommand.OpenMacWindow -> {
+                    val tile = com.hayeco.flipspaces.core.mac.MacTile.tiles(macShared, context.packageName)
+                        .firstOrNull { com.hayeco.flipspaces.core.mac.MacTile.idOf(it) == c.macWindowId }
+                    if (tile != null) openMacTile(tile, gaze()) else Log.i(tag, "bar: Mac window ${c.macWindowId} is no longer shared")
+                }
                 SpaceCommand.Recentre -> recentre()
                 SpaceCommand.ClearLayout -> layout.panels.map { it.id }.forEach(::removePanel)
                 is SpaceCommand.PadTouches -> padTouches(c.events)
@@ -4497,6 +4516,51 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val slot = free ?: 0
         val label = if (slot == 0) str(R.string.mac_window_title) else context.getString(R.string.mac_window_title_n, slot + 1)
         addApp(AppEntry(label, context.packageName, slots.activity(slot)), inFrontOfGaze = true)
+        launcher.close()
+    }
+
+    /**
+     * Unreleased (the bar's window icons, Jonas: "the app switcher should be part of the bottom buttons"): the window
+     * comes to the top with focus where it is, as a desktop's taskbar does; one off the screen is brought in front.
+     */
+    private fun showWindow(id: Int) {
+        val p = layout.panel(id) ?: return
+        val (yaw, pitch) = gaze()
+        val inView = com.hayeco.flipspaces.core.spatial.LocalView.inView(p, frustum, yaw)
+        setLayout(if (inView) layout.raise(id) else layout.bringTo(id, yaw, pitch), commit = true)
+        focus(id)
+        Log.i(PANEL_TAG, "bar: panel $id ${p.label} ${if (inView) "raised" else "brought in front"} and focused")
+    }
+
+    /** Unreleased (Mac windows in the launcher): what the Mac windows' process last said ([com.hayeco.flipspaces.mac.MacLink]). */
+    private var macShared = com.hayeco.flipspaces.core.mac.MacShared.NONE
+
+    /**
+     * Unreleased (Mac windows in the launcher): a Mac window's tile. The Space window already showing it comes to the
+     * front; else the first free Mac window slot is told which window to show ([com.hayeco.flipspaces.mac.MacSlotStore])
+     * and opens where the launcher was.
+     */
+    private fun openMacTile(tile: AppEntry, at: Pair<Float, Float>) {
+        val slots = com.hayeco.flipspaces.mac.MacWindowSlots
+        val id = com.hayeco.flipspaces.core.mac.MacTile.idOf(tile)
+        val w = macShared.windows.firstOrNull { it.id == id }
+        fun entry(slot: Int) = AppEntry(w?.app ?: tile.label, context.packageName, slots.activity(slot))
+        val open = layout.panels.map { it.activityName }.toSet()
+        val showing = macShared.shown.entries.firstOrNull { it.value == id && slots.activity(it.key) in open }?.key
+        if (showing != null) {
+            Log.i(tag, "launcher: Mac window tile ${tile.label}: Mac window ${showing + 1} shows it, to the front")
+            addApp(entry(showing), inFrontOfGaze = true, at = at)
+        } else {
+            val free = (0 until slots.COUNT).firstOrNull { slots.activity(it) !in open }
+            if (free == null || w == null) {
+                Log.i(tag, "launcher: Mac window tile ${tile.label}: ${if (w == null) "the Mac no longer shares it" else "all ${slots.COUNT} Mac windows are open"}")
+                if (free == null) addApp(entry(0), inFrontOfGaze = true, at = at)
+            } else {
+                com.hayeco.flipspaces.mac.MacSlotStore(context, free).choice = com.hayeco.flipspaces.core.mac.MacSlotChoice(w.bundle, w.title)
+                Log.i(tag, "launcher: Mac window tile ${tile.label}: opens in Mac window ${free + 1}")
+                addApp(entry(free), inFrontOfGaze = true, at = at)
+            }
+        }
         launcher.close()
     }
 
@@ -4561,7 +4625,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         val curve = SpaceSession.curveDefault
         val added = if (inFrontOfGaze) {
             val (yaw, pitch) = at ?: gaze()
+            // Unreleased (local mode): on the phone's narrow view the free spot beside the other windows is off the
+            // screen, so the new window opens where the view looks, in front of the rest.
             layout.addAt(app.label, app.packageName, app.activityName, yaw, pitch, curve, SpaceSession.newWindowSize, SpaceSession.newWindowDistance)
+                ?.let { (l, p) -> if (localView) l.bringTo(p.id, yaw, pitch).let { m -> m to (m.panel(p.id) ?: p) } else l to p }
         } else {
             val yaw = HeadTracker.renderPose(record = false)?.let { Angles.of(it.forward).yawDeg } ?: -manualYaw
             layout.add(app.label, app.packageName, app.activityName, aroundYaw = yaw, curve = curve, sizePercent = SpaceSession.newWindowSize, distanceM = SpaceSession.newWindowDistance)
@@ -6040,7 +6107,7 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                 launcherOpen = launcher.isOpen,
                 focusedPanelId = focusedPanelId,
                 mode = mode,
-                panels = layout.panels.map { pl -> PanelInfo(pl.id, pl.label, panels[pl.id]?.status ?: "", panels[pl.id]?.displayId) },
+                panels = layout.panels.map { pl -> PanelInfo(pl.id, pl.label, panels[pl.id]?.status ?: "", panels[pl.id]?.displayId, pl.packageName, pl.activityName) },
                 perf = perf.last?.line(),
                 problem = problem,
             ),

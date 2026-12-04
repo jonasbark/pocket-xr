@@ -521,6 +521,12 @@ internal class LauncherGl(private val context: Context) {
      * replacement included).
      */
     private fun sourceIcon(app: AppEntry, px: Int): Drawable {
+        // Unreleased (Mac windows in the launcher): a Mac window's tile has its Mac app's icon, as the Mac sent it.
+        if (com.hayeco.flipspaces.core.mac.MacTile.isTile(app)) {
+            val file = java.io.File(com.hayeco.flipspaces.mac.MacSharedFiles.icons(context), com.hayeco.flipspaces.core.mac.MacTile.iconFileName(com.hayeco.flipspaces.core.mac.MacTile.bundleOf(app)))
+            android.graphics.BitmapFactory.decodeFile(file.path)?.let { return android.graphics.drawable.BitmapDrawable(context.resources, it) }
+            return context.getDrawable(R.drawable.ic_launcher_foreground) ?: context.packageManager.defaultActivityIcon
+        }
         val pm = context.packageManager
         val cn = ComponentName(app.packageName, app.activityName)
         val d = pm.getActivityIcon(cn)

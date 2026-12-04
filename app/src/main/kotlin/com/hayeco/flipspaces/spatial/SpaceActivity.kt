@@ -809,6 +809,25 @@ class SpaceActivity : Activity() {
         }.start()
     }
 
+    /**
+     * Unreleased (Mac windows in the launcher): what the Mac windows' process last wrote ([com.hayeco.flipspaces.mac.MacLink]),
+     * read once a second while the Space runs and handed to the launcher when it changes.
+     */
+    private var macShared: String? = null
+    private val pollMac = object : Runnable {
+        override fun run() {
+            val text = runCatching { com.hayeco.flipspaces.mac.MacSharedFiles.state(this@SpaceActivity).readText() }.getOrDefault("")
+            if (text != macShared) {
+                macShared = text
+                val shared = com.hayeco.flipspaces.core.mac.MacShared.decode(text)
+                SpaceSession.send(SpaceCommand.MacWindows(shared))
+                // The phone's bar lists them too ([LocalControls]).
+                localKeyboard?.setMac(shared)
+            }
+            main.postDelayed(this, 1000)
+        }
+    }
+
     @Volatile private var foundApps: List<com.hayeco.flipspaces.core.AppEntry> = emptyList()
     @Volatile private var pcVrLabel = com.hayeco.flipspaces.pcvr.PcVrTileStatus.TILE
 
@@ -960,6 +979,11 @@ class SpaceActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        // Unreleased (Mac windows in the launcher): the Mac's windows as launcher tiles while the Space runs.
+        com.hayeco.flipspaces.mac.MacLinkService.start(this)
+        macShared = null
+        main.removeCallbacks(pollMac)
+        main.post(pollMac)
         if (localKeyboard != null) {
             main.removeCallbacks(pollKeyboard)
             main.post(pollKeyboard)
@@ -1089,6 +1113,8 @@ class SpaceActivity : Activity() {
     }
 
     override fun onStop() {
+        main.removeCallbacks(pollMac)
+        com.hayeco.flipspaces.mac.MacLinkService.stop(this)
         // 0.5.18: stopped by something coming over it (vc38: wm_stop_activity 0.5 s after the start).
         covered("was stopped")
         PanelHost.onReady -= holdOnGlasses

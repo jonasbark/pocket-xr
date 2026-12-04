@@ -118,6 +118,12 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
         window?.let { MacLink.pause(it.id, false); MacLink.keyframe(it.id) }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // A launcher tile may have chosen this slot's window ([MacSlotStore]) while it showed the list.
+        if (window == null) render()
+    }
+
     override fun onStop() {
         window?.let { MacLink.pause(it.id, true) }
         super.onStop()

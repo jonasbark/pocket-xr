@@ -42,6 +42,13 @@ object LocalView {
      * rectangle on that plane. The app is laid out again at the new shape: its own size is cleared
      * ([SpacePanel.appWidthDp]).
      */
+    /**
+     * Unreleased (the bar's window icons): whether [panel]'s middle is on the screen looking along [viewYawDeg], so a tap
+     * on its icon only raises it; one off the screen is brought in front instead.
+     */
+    fun inView(panel: SpacePanel, frustum: ViewFrustum, viewYawDeg: Float): Boolean =
+        kotlin.math.abs(wrapDegrees(panel.yawDeg - viewYawDeg)) < frustum.horizontalFovDeg / 2f
+
     fun place(panel: SpacePanel, frustum: ViewFrustum, viewYawDeg: Float, snap: Snap): SpacePanel {
         val d = SNAP_DISTANCE_M
         // The screen's half width and height on the plane.

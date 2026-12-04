@@ -67,3 +67,41 @@ class MacWindowsTest {
         assertEquals(listOf(MacInput.Move(160f, 100f), MacInput.Up(160f, 100f)), t.up(160f, 100f, 700))
     }
 }
+
+class MacSharedTest {
+    private val safari1 = MacWindowInfo(1, "Safari", "com.apple.Safari", "Docs\tand tabs", 1200f, 800f)
+    private val safari2 = MacWindowInfo(2, "Safari", "com.apple.Safari", "News", 1000f, 700f)
+    private val notes = MacWindowInfo(3, "Notes", "com.apple.Notes", "Notes", 900f, 600f)
+
+    @org.junit.Test
+    fun survivesTheFileWithTabsInTitles() {
+        val shared = MacShared(true, "MacBook Pro", listOf(safari1, notes), mapOf(0 to 3))
+        val back = MacShared.decode(shared.encode())
+        org.junit.Assert.assertEquals(true, back.connected)
+        org.junit.Assert.assertEquals("MacBook Pro", back.macName)
+        org.junit.Assert.assertEquals(listOf(safari1.copy(title = "Docs and tabs"), notes), back.windows)
+        org.junit.Assert.assertEquals(mapOf(0 to 3), back.shown)
+        org.junit.Assert.assertEquals(MacShared.NONE, MacShared.decode(""))
+    }
+
+    @org.junit.Test
+    fun tilesNameOneWindowByItsAppAndSeveralByTheirTitles() {
+        val tiles = MacTile.tiles(MacShared(true, "Mac", listOf(safari1, safari2, notes), emptyMap()), "pkg")
+        org.junit.Assert.assertEquals(listOf("Docs\tand tabs", "News", "Notes"), tiles.map { it.label })
+        org.junit.Assert.assertTrue(tiles.all { MacTile.isTile(it) })
+        org.junit.Assert.assertEquals(listOf(1, 2, 3), tiles.map { MacTile.idOf(it) })
+        org.junit.Assert.assertEquals("com.apple.Notes", MacTile.bundleOf(tiles[2]))
+        org.junit.Assert.assertFalse(MacTile.isTile(com.hayeco.flipspaces.core.AppEntry("Chrome", "com.android.chrome", "Main")))
+    }
+
+    @org.junit.Test
+    fun noTilesWhileTheMacIsAway() {
+        org.junit.Assert.assertTrue(MacTile.tiles(MacShared(false, "Mac", listOf(notes), emptyMap()), "pkg").isEmpty())
+    }
+
+    @org.junit.Test
+    fun iconFileNamesAreSafe() {
+        org.junit.Assert.assertEquals("com.apple.Safari.png", MacTile.iconFileName("com.apple.Safari"))
+        org.junit.Assert.assertEquals("a_b_c.png", MacTile.iconFileName("a/b c"))
+    }
+}

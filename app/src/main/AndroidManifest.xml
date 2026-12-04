@@ -394,6 +394,10 @@
         <!-- Unreleased (Mac windows): the Mac's own windows from the WindowCast agent on the Mac. Each is its own task, so
              it is its own window in the Space, and all share one process (":mac") and one link to the Mac
              (mac.MacWindowSlots, mac.MacLink). -->
+        <service
+            android:name=".mac.MacLinkService"
+            android:exported="false"
+            android:process=":mac" />
         <activity
             android:name=".mac.MacWindowActivity"
             android:exported="true"
