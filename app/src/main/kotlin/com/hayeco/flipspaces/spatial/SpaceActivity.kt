@@ -242,7 +242,15 @@ class SpaceActivity : Activity() {
         if (presented && !presentOnGlasses()) return
         if (!presented) setContentView(view)
         // Unreleased: local mode, asked for by the intent (or kept by a re-created Space); never with a Presentation.
-        local = !presented && (savedInstanceState?.getBoolean(KEY_LOCAL) ?: intent?.getBooleanExtra(EXTRA_LOCAL, false) ?: false)
+        // A Space made local by a later start (onNewIntent) keeps its first start as the task's, so when Android brings
+        // it back with no saved state (after an update) it would open in the glasses' view on the phone; on the phone's
+        // own screen it comes back in the mode it was last in.
+        val onPhone = display?.displayId == Display.DEFAULT_DISPLAY
+        val lastLocal = getSharedPreferences(LOCAL_PREFS, MODE_PRIVATE)
+        local = !presented && (savedInstanceState?.getBoolean(KEY_LOCAL)
+            ?: intent?.takeIf { it.hasExtra(EXTRA_LOCAL) }?.getBooleanExtra(EXTRA_LOCAL, false)
+            ?: (onPhone && lastLocal.getBoolean(KEY_LOCAL, false)))
+        if (onPhone && !presented) lastLocal.edit().putBoolean(KEY_LOCAL, local).apply()
         if (local) {
             renderer.localView = true
             view.setOnTouchListener(::localTouchEvent)
@@ -1870,6 +1878,7 @@ class SpaceActivity : Activity() {
         private const val KEY_OPENED_ON = "opened_on"
         private const val KEY_PRESENTED_ON = "presented_on"
         private const val KEY_LOCAL = "local"
+        private const val LOCAL_PREFS = "space_mode"
 
         /** Unreleased: local mode, the Space on the phone's own screen with no glasses, touched directly. */
         const val EXTRA_LOCAL = "com.hayeco.flipspaces.extra.LOCAL"
