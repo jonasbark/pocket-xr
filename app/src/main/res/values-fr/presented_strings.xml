@@ -6,4 +6,5 @@
     <string name="presented_open_trackpad">Ouvrir le trackpad</string>
     <string name="presented_close_space">Fermer le Space</string>
     <string name="local_keyboard">Clavier</string>
+    <string name="local_windows">Fenêtres</string>
 </resources>

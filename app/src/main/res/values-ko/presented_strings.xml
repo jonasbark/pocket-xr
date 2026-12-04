@@ -6,4 +6,5 @@
     <string name="presented_open_trackpad">트랙패드 열기</string>
     <string name="presented_close_space">Space 닫기</string>
     <string name="local_keyboard">키보드</string>
+    <string name="local_windows">창</string>
 </resources>

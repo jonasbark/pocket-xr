@@ -124,8 +124,8 @@ class SpaceActivity : Activity() {
     private val localTouch = com.hayeco.flipspaces.core.pointer.LocalTouch()
 
     /** Unreleased (local mode): a touch on the Space's window, a mouse's events left to [com.hayeco.flipspaces.pointer.MouseRoute]. */
-    /** Unreleased (local mode): the phone's keyboard over the Space, and its look for the launcher's ask every 150 ms. */
-    private var localKeyboard: LocalKeyboard? = null
+    /** Unreleased (local mode): the bar and keyboard over the Space, and its look for the launcher's ask every 150 ms. */
+    private var localKeyboard: LocalControls? = null
     private val pollKeyboard = object : Runnable {
         override fun run() {
             localKeyboard?.poll()
@@ -244,9 +244,15 @@ class SpaceActivity : Activity() {
         if (local) {
             renderer.localView = true
             view.setOnTouchListener(::localTouchEvent)
-            // The phone's keyboard for the Space: a button in the corner, and the launcher's search card opens it.
+            // The bar is drawn over the Space here, so the GL surface goes under the window's views (the window is not
+            // attached yet, so this still applies). The glasses keep it on top, for the hardware plane.
+            view.setZOrderOnTop(false)
+            // The trackpad's buttons as a bar on the phone's screen, and its keyboard (the launcher's search card opens it).
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
-            localKeyboard = LocalKeyboard(this, MODE_TAG).also {
+            localKeyboard = LocalControls(this, MODE_TAG, back = { backInSpace("the local bar") }, close = {
+                Log.i(MODE_TAG, "local mode: Close on the bar ends the Space")
+                finish()
+            }).also {
                 addContentView(it, android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
             }
             Log.i(MODE_TAG, "local mode: the Space is drawn on the phone's display ${display?.displayId} and touched there; no trackpad over it")
@@ -930,6 +936,15 @@ class SpaceActivity : Activity() {
             setIntent(intent)
             local = false
             presentedOn = presentOn
+            recreate()
+            return
+        }
+        // Unreleased (local mode): the same for a start asking for local mode (the trackpad's Home with no glasses)
+        // reaching a Space on the phone that is not in it, such as one Android brought back after an update.
+        if (intent.getBooleanExtra(EXTRA_LOCAL, false) && !local && !presented && display?.displayId == Display.DEFAULT_DISPLAY) {
+            Log.i(MODE_TAG, "the Space on the phone's screen is made again in local mode")
+            setIntent(intent)
+            local = true
             recreate()
             return
         }

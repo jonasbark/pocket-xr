@@ -14,6 +14,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -22,12 +23,15 @@ import com.hayeco.flipspaces.core.pointer.CoverText
 import com.hayeco.flipspaces.core.pointer.TextOp
 
 /**
- * Unreleased (local mode: the Space on the phone, touched directly): the phone's keyboard for the Space, as the
- * trackpad's text field gives it with glasses. A small keyboard button sits in the corner; it, or the launcher's search
- * card pressed in the Space ([SpaceSession.keyboardWanted]), opens a text field above the phone's keyboard. Typed text
- * goes through [SpaceTypist]: into the launcher's search at once, or to the focused window on Enter.
+ * Unreleased (local mode: the Space on the phone, touched directly): the controls the trackpad gives with glasses, as
+ * a bar along the bottom of the phone's screen: Back, the launcher, Recentre, the keyboard and Close. Touch alone has no
+ * way to open the launcher, bring the windows back in front after turning the view, or leave.
+ *
+ * The keyboard button, or the launcher's search card pressed in the Space ([SpaceSession.keyboardWanted]), opens a
+ * text field above the phone's keyboard in place of the bar. Typed text goes through [SpaceTypist]: into the launcher's
+ * search at once, or to the focused window on Enter.
  */
-class LocalKeyboard(context: Context, tag: String) : FrameLayout(context) {
+class LocalControls(context: Context, tag: String, back: () -> Unit, close: () -> Unit) : FrameLayout(context) {
     private val typist = SpaceTypist(tag) { Toast.makeText(context, R.string.pad_cannot_type, Toast.LENGTH_SHORT).show() }
     private var typedSoFar = ""
     private var seen = SpaceSession.keyboardWanted.get()
@@ -35,18 +39,61 @@ class LocalKeyboard(context: Context, tag: String) : FrameLayout(context) {
 
     val open: Boolean get() = bar.visibility == View.VISIBLE
 
-    private val button = TextView(context).apply {
-        text = "⌨"
-        contentDescription = context.getString(R.string.local_keyboard)
-        setTextColor(Color.WHITE)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-        gravity = Gravity.CENTER
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(0x66000000)
-            setStroke(dp(1), 0x55FFFFFF)
+    private fun control(icon: Int, label: Int, onClick: (View) -> Unit) = ImageButton(context).apply {
+        setImageResource(icon)
+        setColorFilter(Color.WHITE)
+        scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
+        contentDescription = context.getString(label)
+        tooltipText = contentDescription
+        val p = dp(12)
+        setPadding(p, p, p, p)
+        background = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x40FFFFFF),
+            null,
+            GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.WHITE) },
+        )
+        setOnClickListener { onClick(it) }
+    }
+
+    /**
+     * The windows' layouts for how many are open ([com.hayeco.flipspaces.core.spatial.ArrangeLayouts], as the trackpad's
+     * Menu lists them) and Close for the focused one: touch has no hover to show a window's own buttons.
+     */
+    private fun windowsMenu(anchor: View) {
+        val state = SpaceSession.state.value
+        val menu = android.widget.PopupMenu(android.view.ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault), anchor)
+        val choices = com.hayeco.flipspaces.core.spatial.ArrangeLayouts.forCount(state.panels.size)
+        choices.forEachIndexed { i, c -> menu.menu.add(0, i, i, c.label) }
+        val focused = state.focusedPanelId
+        if (focused != null) menu.menu.add(1, CLOSE_ITEM, choices.size, R.string.spatial_card_close_window)
+        menu.setOnMenuItemClickListener { item ->
+            if (item.itemId == CLOSE_ITEM) {
+                focused?.let { SpaceSession.send(SpaceCommand.Remove(it)) }
+            } else {
+                choices.getOrNull(item.itemId)?.let { SpaceSession.send(SpaceCommand.Arrange(it.kind)) }
+            }
+            true
         }
-        setOnClickListener { show(true) }
+        menu.show()
+    }
+
+    /** Back, the launcher, Recentre, the keyboard, Close: the trackpad's buttons a touched Space still needs. */
+    private val button = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        setPadding(dp(6), dp(4), dp(6), dp(4))
+        background = GradientDrawable().apply {
+            cornerRadius = dp(28).toFloat()
+            setColor(0xB3161619.toInt())
+            setStroke(dp(1), 0x33FFFFFF)
+        }
+        val size = LinearLayout.LayoutParams(dp(52), dp(52)).apply { marginStart = dp(2); marginEnd = dp(2) }
+        addView(control(R.drawable.ic_back, R.string.core_cover_back) { back() }, size)
+        addView(control(R.drawable.ic_home_new, R.string.space_home_apps) { SpaceSession.send(SpaceCommand.ToggleLauncher) }, size)
+        addView(control(R.drawable.ic_cover_recentre, R.string.pad_recentre) { SpaceSession.send(SpaceCommand.Recentre) }, size)
+        addView(control(R.drawable.ic_arrange, R.string.local_windows) { windowsMenu(it) }, size)
+        addView(control(R.drawable.ic_cover_keyboard, R.string.local_keyboard) { show(true) }, size)
+        addView(control(R.drawable.ic_close, R.string.space_home_close) { close() }, size)
     }
 
     private val field = EditText(context).apply {
@@ -103,7 +150,7 @@ class LocalKeyboard(context: Context, tag: String) : FrameLayout(context) {
     }
 
     init {
-        addView(button, LayoutParams(dp(52), dp(52), Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, dp(20), dp(20)) })
+        addView(button, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(16) })
         addView(bar, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         // The window does not resize for the keyboard (the Space's picture would change size): the bar rises over it.
         setOnApplyWindowInsetsListener { _, insets ->
@@ -149,4 +196,9 @@ class LocalKeyboard(context: Context, tag: String) : FrameLayout(context) {
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        /** The windows menu's Close, after the layouts' indexes. */
+        const val CLOSE_ITEM = 1000
+    }
 }

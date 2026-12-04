@@ -9,9 +9,11 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   Touch it directly: one finger taps, drags windows by their bar and scrolls inside apps, two fingers scroll, pinch
   or, over empty space, turn the view, and a two finger tap is a right click. Plugging in glasses moves the Space to
   them. Tried on an Oppo Find N5.
-- **A keyboard for the Space on the phone.** In the Space on the phone, a keyboard button in the corner opens a text
-  field with the phone's keyboard, and pressing the launcher's search card opens it too. Text goes into the search at
-  once, or to the focused window when Enter is pressed, as with the trackpad's text field.
+- **Controls for the Space on the phone.** A bar along the bottom of the Space on the phone has the trackpad's
+  buttons: Back, the launcher, Recentre, Windows (the layouts for the windows that are open, and Close for the
+  focused one), the keyboard and Close. A window's own text field brings up the phone's keyboard directly; the
+  keyboard button opens a text field for the launcher's search and for apps that do not ask for it. The Space opened
+  on the phone with no glasses also takes over a Space Android brought back on the phone's screen after an update.
 - **Glasses a phone only mirrors to now get the Space.** Some phones, such as the Oppo Find N5 on ColorOS, only
   ever mirror their screen to the glasses and refuse any app there, so Pocket XR showed the mirroring card and nothing
   else. Pocket XR now opens the Space on the phone and draws it on the glasses in a Presentation, which these phones

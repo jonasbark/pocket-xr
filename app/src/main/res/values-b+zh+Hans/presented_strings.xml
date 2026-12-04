@@ -6,4 +6,5 @@
     <string name="presented_open_trackpad">打开触控板</string>
     <string name="presented_close_space">关闭 Space</string>
     <string name="local_keyboard">键盘</string>
+    <string name="local_windows">窗口</string>
 </resources>
