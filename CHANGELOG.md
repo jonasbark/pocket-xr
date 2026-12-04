@@ -9,11 +9,16 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   Touch it directly: one finger taps, drags windows by their bar and scrolls inside apps, two fingers scroll, pinch
   or, over empty space, turn the view, and a two finger tap is a right click. Plugging in glasses moves the Space to
   them. Tried on an Oppo Find N5.
+- **A keyboard for the Space on the phone.** In the Space on the phone, a keyboard button in the corner opens a text
+  field with the phone's keyboard, and pressing the launcher's search card opens it too. Text goes into the search at
+  once, or to the focused window when Enter is pressed, as with the trackpad's text field.
 - **Glasses a phone only mirrors to now get the Space.** Some phones, such as the Oppo Find N5 on ColorOS, only
   ever mirror their screen to the glasses and refuse any app there, so Pocket XR showed the mirroring card and nothing
   else. Pocket XR now opens the Space on the phone and draws it on the glasses in a Presentation, which these phones
   allow, with the trackpad on the phone over it. Keep Pocket XR in front on the phone: going Home stops the Space,
-  as the Presentation belongs to it. Tried on the emulator with a presentation display; not yet tried on the Find N5.
+  as the Presentation belongs to it. A Space already open on the phone (on its own, or brought back by Android after
+  an update) is made again for the new display, where before it stayed on the phone and the display kept mirroring.
+  Tried on the emulator with a presentation display, and on the Find N5 with an external monitor over USB-C.
 
 ## 1.6.63: Steadier hand tracking, VITURE Pro 2 head tracking, and a curved Immersive screen
 

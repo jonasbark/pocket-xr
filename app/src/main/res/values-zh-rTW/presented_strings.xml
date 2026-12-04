@@ -5,4 +5,5 @@
     <string name="presented_phone_body">這支手機只能將螢幕鏡像到眼鏡，因此 Pocket XR 會從手機把 Space 繪製到眼鏡上。請在手機上保持 Pocket XR 開啟：用觸控板操控 Space。</string>
     <string name="presented_open_trackpad">開啟觸控板</string>
     <string name="presented_close_space">關閉 Space</string>
+    <string name="local_keyboard">鍵盤</string>
 </resources>

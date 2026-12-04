@@ -5,4 +5,5 @@
     <string name="presented_phone_body">Questo telefono duplica soltanto il suo schermo sugli occhiali, quindi Pocket XR vi disegna lo Space dal telefono. Tieni Pocket XR aperto sul telefono: il trackpad controlla lo Space.</string>
     <string name="presented_open_trackpad">Apri trackpad</string>
     <string name="presented_close_space">Chiudi lo Space</string>
+    <string name="local_keyboard">Tastiera</string>
 </resources>

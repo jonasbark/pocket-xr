@@ -5,4 +5,5 @@
     <string name="presented_phone_body">Dieses Handy spiegelt seinen Bildschirm nur auf die Brille, deshalb zeichnet Pocket XR den Space vom Handy aus dorthin. Lass Pocket XR auf dem Handy offen: Mit dem Trackpad steuerst du den Space.</string>
     <string name="presented_open_trackpad">Trackpad öffnen</string>
     <string name="presented_close_space">Space schließen</string>
+    <string name="local_keyboard">Tastatur</string>
 </resources>

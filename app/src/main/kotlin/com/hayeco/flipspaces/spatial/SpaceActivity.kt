@@ -124,6 +124,15 @@ class SpaceActivity : Activity() {
     private val localTouch = com.hayeco.flipspaces.core.pointer.LocalTouch()
 
     /** Unreleased (local mode): a touch on the Space's window, a mouse's events left to [com.hayeco.flipspaces.pointer.MouseRoute]. */
+    /** Unreleased (local mode): the phone's keyboard over the Space, and its look for the launcher's ask every 150 ms. */
+    private var localKeyboard: LocalKeyboard? = null
+    private val pollKeyboard = object : Runnable {
+        override fun run() {
+            localKeyboard?.poll()
+            main.postDelayed(this, 150L)
+        }
+    }
+
     private fun localTouchEvent(v: View, e: android.view.MotionEvent): Boolean {
         if (com.hayeco.flipspaces.pointer.MouseRoute.onMotion(e)) return true
         val w = v.width.toFloat()
@@ -235,6 +244,11 @@ class SpaceActivity : Activity() {
         if (local) {
             renderer.localView = true
             view.setOnTouchListener(::localTouchEvent)
+            // The phone's keyboard for the Space: a button in the corner, and the launcher's search card opens it.
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
+            localKeyboard = LocalKeyboard(this, MODE_TAG).also {
+                addContentView(it, android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT))
+            }
             Log.i(MODE_TAG, "local mode: the Space is drawn on the phone's display ${display?.displayId} and touched there; no trackpad over it")
         }
         hideBars()
@@ -907,6 +921,18 @@ class SpaceActivity : Activity() {
     /** "Open Space" tapped again while the Space is open: maximize it again on resume. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Unreleased: a display plugged in while the Space was on the phone's screen (local mode, or brought back by
+        // Android after an update). The Space is single task, so the plug-in check's start for a Presentation came here
+        // instead of opening a new one: it is made again, presented.
+        val presentOn = intent.getIntExtra(EXTRA_PRESENT_ON, PresentedSpace.NONE)
+        if (presentOn >= 0 && presentOn != presentedOn && display?.displayId == Display.DEFAULT_DISPLAY) {
+            Log.i(MODE_TAG, "the Space on the phone's screen (${if (local) "local mode" else if (presented) "presented on $presentedOn" else "not presented"}) is made again, presented on display $presentOn")
+            setIntent(intent)
+            local = false
+            presentedOn = presentOn
+            recreate()
+            return
+        }
         // Unreleased: opened again in Presentation mode (the plug-in check, Open Space): the trackpad comes to the front.
         if (presented) main.post { openTrackpad() }
         maximizeRequested = false
@@ -917,6 +943,10 @@ class SpaceActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        if (localKeyboard != null) {
+            main.removeCallbacks(pollKeyboard)
+            main.post(pollKeyboard)
+        }
         current = java.lang.ref.WeakReference(this)
         presentation?.let { runCatching { it.show() } }
         view.onResume()
@@ -1046,6 +1076,8 @@ class SpaceActivity : Activity() {
         covered("was stopped")
         PanelHost.onReady -= holdOnGlasses
         main.removeCallbacks(settleWithoutHold)
+        main.removeCallbacks(pollKeyboard)
+        localKeyboard?.show(false)
         main.removeCallbacks(askOnScreen)
         checkingStage = null
         // Nothing of the Space covers the glasses while it is not in front.

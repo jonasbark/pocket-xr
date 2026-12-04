@@ -5,4 +5,5 @@
     <string name="presented_phone_body">Этот телефон может только дублировать свой экран на очки, поэтому Pocket XR рисует там Space с телефона. Не закрывайте Pocket XR на телефоне: трекпад управляет Space.</string>
     <string name="presented_open_trackpad">Открыть трекпад</string>
     <string name="presented_close_space">Закрыть Space</string>
+    <string name="local_keyboard">Клавиатура</string>
 </resources>

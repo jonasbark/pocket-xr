@@ -5,4 +5,5 @@
     <string name="presented_phone_body">This phone only mirrors its screen to the glasses, so Pocket XR draws the Space there from the phone. Keep Pocket XR open on the phone: the trackpad steers the Space.</string>
     <string name="presented_open_trackpad">Open trackpad</string>
     <string name="presented_close_space">Close the Space</string>
+    <string name="local_keyboard">Keyboard</string>
 </resources>

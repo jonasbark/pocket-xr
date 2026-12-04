@@ -5,4 +5,5 @@
     <string name="presented_phone_body">Ce téléphone ne fait que dupliquer son écran sur les lunettes, donc Pocket XR y dessine le Space depuis le téléphone. Garde Pocket XR ouvert sur le téléphone : le trackpad pilote le Space.</string>
     <string name="presented_open_trackpad">Ouvrir le trackpad</string>
     <string name="presented_close_space">Fermer le Space</string>
+    <string name="local_keyboard">Clavier</string>
 </resources>

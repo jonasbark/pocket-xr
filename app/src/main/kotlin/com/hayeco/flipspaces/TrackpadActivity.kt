@@ -2089,26 +2089,9 @@ open class TrackpadActivity : Activity(), PadHost {
      * edits it there) and sent in one go on Enter, then Enter itself; the launcher's search still gets each key at once,
      * as it goes to the Space, not to a display.
      */
-    private val heldText = StringBuilder()
+    private val typist by lazy { com.hayeco.flipspaces.spatial.SpaceTypist(TAG) { screen.showToast(getString(R.string.pad_cannot_type)) } }
 
-    private fun flushText(enter: Boolean) {
-        if (heldText.isEmpty() && !enter) return
-        if (!SpaceSession.active) {
-            heldText.clear()
-            return
-        }
-        if (heldText.isNotEmpty()) {
-            val events = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD).getEvents(heldText.toString().toCharArray())
-            if (events == null) {
-                screen.showToast(getString(R.string.pad_cannot_type))
-            } else {
-                events.forEach { SpaceSession.send(SpaceCommand.PanelKey(it.action, it.keyCode, it.metaState, it.repeatCount, it.downTime)) }
-            }
-            Log.i(TAG, "cover keyboard: ${heldText.length} characters sent to the focused window${if (enter) ", then Enter" else ""}")
-            heldText.clear()
-        }
-        if (enter) key(KeyEvent.KEYCODE_ENTER)
-    }
+    private fun flushText(enter: Boolean) = typist.flush(enter)
 
     override fun textChanged(old: String, new: String) = CoverText.diff(old, new).forEach(::typeOp)
 
@@ -2116,20 +2099,9 @@ open class TrackpadActivity : Activity(), PadHost {
 
     /** One text step to the Space: the launcher's search when it is open, else keys to the focused window. */
     private fun typeOp(op: TextOp) {
-        if (!SpaceSession.active) {
-            Log.i(TAG, "cover keyboard: ${op.javaClass.simpleName.lowercase()} not sent, the Space is not up")
-            return
-        }
+        // Not up, or no modifier held: the shared typist sends it (and logs why not).
+        if (!SpaceSession.active || held.isEmpty()) return typist.op(op)
         val launcher = SpaceSession.state.value.launcherOpen
-        // 0.5.18: one line per Keyboard field send, its size only (never the text).
-        Log.i(
-            TAG,
-            "cover keyboard: " + when (op) {
-                is TextOp.Type -> "%d characters typed".format(java.util.Locale.ROOT, op.text.length)
-                TextOp.Delete -> "delete"
-                TextOp.Enter -> "enter"
-            } + if (launcher) " into the launcher's search" else " for the focused window (held until Enter)",
-        )
         // The shortcut row's held Ctrl, Alt, Shift or Win: the next key goes with them at once, not held for Enter.
         if (held.isNotEmpty() && !launcher) {
             flushText(enter = false)
@@ -2149,22 +2121,7 @@ open class TrackpadActivity : Activity(), PadHost {
             setHeld(emptySet())
             return
         }
-        when (op) {
-            is TextOp.Type -> if (launcher) {
-                op.text.forEach { SpaceSession.send(SpaceCommand.LauncherKey(it)) }
-            } else {
-                // 0.5.82: held until Enter ([flushText]).
-                heldText.append(op.text)
-            }
-            TextOp.Delete -> if (launcher) {
-                SpaceSession.send(SpaceCommand.LauncherKey(null))
-            } else if (heldText.isNotEmpty()) {
-                heldText.setLength(heldText.length - 1)
-            } else {
-                key(KeyEvent.KEYCODE_DEL)
-            }
-            TextOp.Enter -> if (!launcher) flushText(enter = true)
-        }
+        typist.op(op)
     }
 
     /** The shortcut row's modifiers held for the next key ([ShortcutKeys]). */
@@ -2204,11 +2161,7 @@ open class TrackpadActivity : Activity(), PadHost {
         keys.forEach { SpaceSession.send(SpaceCommand.PanelKey(it.action, it.keyCode, it.metaState, 0, t)) }
     }
 
-    private fun key(code: Int) {
-        val t = SystemClock.uptimeMillis()
-        SpaceSession.send(SpaceCommand.PanelKey(KeyEvent.ACTION_DOWN, code, 0, 0, t))
-        SpaceSession.send(SpaceCommand.PanelKey(KeyEvent.ACTION_UP, code, 0, 0, t))
-    }
+    private fun key(code: Int) = typist.key(code)
 
     // ---- the screen-lock overlay ----
 
