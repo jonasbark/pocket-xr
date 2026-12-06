@@ -66,8 +66,8 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   Back.
 - **The phone pairs with each Mac once, and the link is encrypted.** Anyone on the same Wi-Fi could connect to a
   Mac's WindowCast agent and click and type in its windows. Now the first connection to a Mac shows a six digit code
-  on the phone and on the Mac, and the Mac asks whether to let the phone in; after a click on Allow there, the phone
-  and the Mac know each other and connect as before. Everything between them, the pictures included, is encrypted,
+  on the phone and on the Mac. Tap The codes match on the phone and click Allow on the Mac once you have compared
+  them; after that the phone and the Mac know each other and connect as before. Everything between them, the pictures included, is encrypted,
   and a Mac that turns up with another key is refused. The Mac's menu bar icon lists the paired phones and can
   forget them. Needs the updated WindowCast agent.
 - **Menus and popovers of Mac apps show in their windows.** A right click, a drop-down list or an autocomplete list

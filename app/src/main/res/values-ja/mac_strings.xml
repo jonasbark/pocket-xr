@@ -17,5 +17,8 @@
     <string name="mac_waiting_for_app">Mac で %1$s を起動しています… ウィンドウが開くとここに表示されます。</string>
     <string name="local_mac">Mac</string>
     <string name="mac_pairing">%1$s とペアリング中: Mac に %2$s と表示されていることを確認し、Mac で「許可」をクリックしてください。</string>
+    <string name="mac_pairing_compare">%1$s とペアリング中: Mac に %2$s と表示されていますか？確認してから、Mac で「許可」をクリックしてください。</string>
+    <string name="mac_codes_match">コードが一致します</string>
+    <string name="mac_codes_differ">一致しません</string>
     <string name="mac_refused">%1$s はこの電話を許可しませんでした（%2$s）。もう一度頼むには接続してください。</string>
 </resources>

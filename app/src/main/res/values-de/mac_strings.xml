@@ -17,5 +17,8 @@
     <string name="mac_waiting_for_app">%1$s startet auf dem Mac … Sein Fenster erscheint hier, sobald es sich öffnet.</string>
     <string name="local_mac">Mac</string>
     <string name="mac_pairing">Kopplung mit %1$s: Prüfe, dass der Mac %2$s zeigt, und klicke dort auf Erlauben.</string>
+    <string name="mac_pairing_compare">Kopplung mit %1$s: Zeigt der Mac %2$s? Vergleiche den Code, bevor du bestätigst, und klicke dann auf dem Mac auf Erlauben.</string>
+    <string name="mac_codes_match">Die Codes stimmen überein</string>
+    <string name="mac_codes_differ">Sie stimmen nicht überein</string>
     <string name="mac_refused">%1$s hat dieses Telefon nicht zugelassen (%2$s). Verbinde dich, um erneut zu fragen.</string>
 </resources>

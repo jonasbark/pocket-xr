@@ -17,5 +17,8 @@
     <string name="mac_waiting_for_app">正在 Mac 上啟動 %1$s… 視窗開啟後會顯示在這裡。</string>
     <string name="local_mac">Mac</string>
     <string name="mac_pairing">正在與 %1$s 配對：確認 Mac 顯示 %2$s，然後在 Mac 上按一下「允許」。</string>
+    <string name="mac_pairing_compare">正在與 %1$s 配對：Mac 是否顯示 %2$s？確認一致後，在 Mac 上按一下「允許」。</string>
+    <string name="mac_codes_match">代碼一致</string>
+    <string name="mac_codes_differ">不一致</string>
     <string name="mac_refused">%1$s 沒有允許這支手機（%2$s）。連線即可再次要求。</string>
 </resources>

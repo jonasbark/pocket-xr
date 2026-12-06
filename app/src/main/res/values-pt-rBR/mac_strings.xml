@@ -17,5 +17,8 @@
     <string name="mac_waiting_for_app">Abrindo %1$s no Mac… A janela aparece aqui assim que abrir.</string>
     <string name="local_mac">Mac</string>
     <string name="mac_pairing">Pareando com %1$s: confira se o Mac mostra %2$s e clique em Permitir nele.</string>
+    <string name="mac_pairing_compare">Pareando com %1$s: o Mac mostra %2$s? Compare antes de confirmar e depois clique em Permitir no Mac.</string>
+    <string name="mac_codes_match">Os códigos coincidem</string>
+    <string name="mac_codes_differ">Não coincidem</string>
     <string name="mac_refused">%1$s não deixou este celular entrar (%2$s). Conecte para pedir de novo.</string>
 </resources>

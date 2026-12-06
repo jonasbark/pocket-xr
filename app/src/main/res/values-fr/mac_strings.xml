@@ -17,5 +17,8 @@
     <string name="mac_waiting_for_app">Ouverture de %1$s sur le Mac… Sa fenêtre s’affichera ici dès qu’elle s’ouvre.</string>
     <string name="local_mac">Mac</string>
     <string name="mac_pairing">Association avec %1$s : vérifiez que le Mac affiche %2$s, puis cliquez sur Autoriser sur celui-ci.</string>
+    <string name="mac_pairing_compare">Association avec %1$s : le Mac affiche-t-il %2$s ? Comparez avant de confirmer, puis cliquez sur Autoriser sur le Mac.</string>
+    <string name="mac_codes_match">Les codes correspondent</string>
+    <string name="mac_codes_differ">Ils ne correspondent pas</string>
     <string name="mac_refused">%1$s n\'a pas laissé entrer ce téléphone (%2$s). Connectez-vous pour redemander.</string>
 </resources>

@@ -17,5 +17,8 @@
     <string name="mac_waiting_for_app">Запуск %1$s на Mac… Окно появится здесь, как только откроется.</string>
     <string name="local_mac">Mac</string>
     <string name="mac_pairing">Сопряжение с %1$s: убедитесь, что Mac показывает %2$s, и нажмите на нём «Разрешить».</string>
+    <string name="mac_pairing_compare">Сопряжение с %1$s: Mac показывает %2$s? Сравните код перед подтверждением, затем нажмите «Разрешить» на Mac.</string>
+    <string name="mac_codes_match">Коды совпадают</string>
+    <string name="mac_codes_differ">Не совпадают</string>
     <string name="mac_refused">%1$s не впустил этот телефон (%2$s). Подключитесь, чтобы спросить снова.</string>
 </resources>

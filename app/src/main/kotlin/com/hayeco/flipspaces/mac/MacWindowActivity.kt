@@ -194,6 +194,7 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
         val error = MacLink.lastError
         val pairing = MacLink.pairing
         val status = when {
+            pairing != null && MacLink.pairingNeedsPhone == true -> getString(R.string.mac_pairing_compare, pairing.first, pairing.second)
             pairing != null -> getString(R.string.mac_pairing, pairing.first, pairing.second)
             MacLink.refused != null -> MacLink.refused!!.let { getString(R.string.mac_refused, it.first, it.second) }
             MacLink.state != MacLink.State.IDLE && error != null -> getString(R.string.mac_down, error)
@@ -201,7 +202,8 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
             else -> getString(R.string.mac_connect_hint)
         }
         val known = MacLink.macs
-        val shown = "$status|${found.joinToString()}|$known|$adding"
+        val compare = pairing != null && MacLink.pairingNeedsPhone == true
+        val shown = "$status|$compare|${found.joinToString()}|$known|$adding"
         if (page.visibility == View.VISIBLE && shown == connectShown) return
         connectShown = shown
         page.visibility = View.VISIBLE
@@ -209,6 +211,11 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
         pageBody.removeAllViews()
         title(getString(R.string.mac_connect_title))
         text(status)
+        if (compare) {
+            // Unreleased (pairing): the phone's side of the comparison; until it is answered the Mac isn't trusted.
+            button(getString(R.string.mac_codes_match)) { MacLink.confirmPairing(true) }
+            button(getString(R.string.mac_codes_differ)) { MacLink.confirmPairing(false) }
+        }
         for (mac in found) button(mac.name.ifBlank { mac.address }) { adding = false; MacLink.connect(mac.address, mac.port) }
         val typed = addressField?.text?.toString() ?: MacLink.host ?: ""
         val field = EditText(this).apply {

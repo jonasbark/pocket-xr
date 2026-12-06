@@ -17,5 +17,8 @@
     <string name="mac_waiting_for_app">Mac에서 %1$s 실행 중… 창이 열리면 여기에 표시됩니다.</string>
     <string name="local_mac">Mac</string>
     <string name="mac_pairing">%1$s와(과) 페어링 중: Mac에 %2$s이(가) 표시되는지 확인한 다음 Mac에서 허용을 클릭하세요.</string>
+    <string name="mac_pairing_compare">%1$s와(과) 페어링 중: Mac에 %2$s이(가) 표시되나요? 확인한 다음 Mac에서 허용을 클릭하세요.</string>
+    <string name="mac_codes_match">코드가 일치합니다</string>
+    <string name="mac_codes_differ">일치하지 않습니다</string>
     <string name="mac_refused">%1$s이(가) 이 휴대전화를 허용하지 않았습니다(%2$s). 다시 요청하려면 연결하세요.</string>
 </resources>

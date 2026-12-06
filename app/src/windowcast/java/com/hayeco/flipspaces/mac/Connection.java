@@ -58,8 +58,11 @@ public final class Connection {
         default String phoneName() { return android.os.Build.MODEL; }
         /** The Mac's identity key from an earlier connection (X9.63), or null if this Mac is new to the phone. */
         default byte[] knownMacKey(Connection c) { return null; }
-        /** A first pairing: the Mac asks someone to click Allow, after checking it shows the same [code]. */
-        default void onPairingCode(Connection c, String code) {}
+        /**
+         * The Mac asks someone to click Allow after checking it shows the same [code]. If [first] (the Mac is new to the
+         * phone), the phone's user compares it too and answers with [Connection#confirmCode]; nothing goes on until then.
+         */
+        default void onPairingCode(Connection c, String code, boolean first) {}
         /** Paired: the Mac's identity key, to keep for next time. */
         default void onPaired(Connection c, byte[] macKey) {}
         /** The Mac didn't let this phone in (Don't Allow, or a phone app too old for it). */
@@ -147,12 +150,27 @@ public final class Connection {
                 refuse("This Mac didn't ask for the pairing code. Update its WindowCast agent.");
             }
             send(SecureChannel.AUTH_PROOF, p.proof());
+            boolean first = known == null;
             if (p.needsApproval) {
-                listener.onPairingCode(this, p.code());
+                listener.onPairingCode(this, p.code(), first);
                 s.setSoTimeout(PAIR_ALLOW_MS);
             }
             byte[] ok = readPairing(in, SecureChannel.AUTH_OK);
             SecureChannel.Keys k = p.finish(ok);
+            if (first) {
+                // Both ends compare the code: Allow on the Mac only says the Mac's side matched, and someone posing as
+                // the Mac would answer OK by itself. Until the phone's user says the codes match, nothing is sent and
+                // the Mac's key isn't kept.
+                try {
+                    if (!codeChecked.await(PAIR_ALLOW_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                        refuse("Nobody confirmed the pairing code on the phone.");
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("pairing interrupted");
+                }
+                if (!codeMatches) refuse("The pairing code on the phone didn't match the Mac's.");
+            }
             keys = k;
             writer.execute(() -> writeKeys = k);
             s.setSoTimeout(0);
@@ -173,6 +191,23 @@ public final class Connection {
         if (type == SecureChannel.AUTH_DENIED) refuse(new String(p, StandardCharsets.UTF_8));
         if (type != want) throw new IOException("the Mac answered the pairing out of order");
         return p;
+    }
+
+    private final java.util.concurrent.CountDownLatch codeChecked = new java.util.concurrent.CountDownLatch(1);
+    private volatile boolean codeMatches;
+
+    /**
+     * The phone's user compared the pairing code with the Mac's ([Listener.onPairingCode] with first = true). Any thread;
+     * a mismatch ends the connection at once and the Mac's key isn't kept.
+     */
+    void confirmCode(boolean matches) {
+        codeMatches = matches;
+        codeChecked.countDown();
+        if (!matches) {
+            refused = true;
+            listener.onPairingRefused(this, "The pairing code on the phone didn't match the Mac's.");
+            shutdown();
+        }
     }
 
     private void refuse(String reason) throws IOException {

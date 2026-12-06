@@ -75,6 +75,21 @@ object MacLink {
      */
     val pairing: Pair<String, String>? get() = peers.firstNotNullOfOrNull { p -> p.pairingCode?.let { p.name to it } }
 
+    /**
+     * Unreleased (pairing): a Mac new to the phone whose code the phone's user has yet to compare (true), or did already
+     * (false); null if no pairing waits for the phone.
+     */
+    val pairingNeedsPhone: Boolean? get() = peers.firstOrNull { it.pairingCode != null && it.pairingFirst }?.let { !it.codeAnswered }
+
+    /** Unreleased (pairing): the phone's user says the code matches the Mac's, or doesn't (which ends that link). */
+    fun confirmPairing(matches: Boolean) {
+        val p = peers.firstOrNull { it.pairingCode != null && it.pairingFirst } ?: return
+        Log.i(TAG, "pairing with ${p.name}: the phone's user says the codes ${if (matches) "match" else "differ"}")
+        p.codeAnswered = true
+        p.connection?.confirmCode(matches)
+        changed()
+    }
+
     /** Unreleased (pairing): a Mac that did not let this phone in, and why; it is not asked again by itself. */
     val refused: Pair<String, String>? get() = peers.firstNotNullOfOrNull { p -> p.refusal?.let { p.name to it } }
 
@@ -184,6 +199,9 @@ object MacLink {
         @Volatile var macKey: String = savedKey
         /** The code of a first pairing while the Mac waits for Allow. */
         @Volatile var pairingCode: String? = null
+        /** The pairing is a first one, so the phone's user compares the code too; [codeAnswered] once they did. */
+        @Volatile var pairingFirst = false
+        @Volatile var codeAnswered = false
         @Volatile var refusal: String? = null
         val audio = MacAudio { name }
         @Volatile var state = State.IDLE
@@ -258,9 +276,9 @@ object MacLink {
         override fun knownMacKey(c: Connection): ByteArray? =
             macKey.takeIf { it.isNotEmpty() }?.let { runCatching { android.util.Base64.decode(it, android.util.Base64.NO_WRAP) }.getOrNull() }
 
-        override fun onPairingCode(c: Connection, code: String) {
-            Log.i(TAG, "pairing with $name: the Mac asks for Allow, code $code")
-            main.post { if (c === connection) { pairingCode = code; changed() } }
+        override fun onPairingCode(c: Connection, code: String, first: Boolean) {
+            Log.i(TAG, "pairing with $name: the Mac asks for Allow, code $code${if (first) "; the phone compares it too" else ""}")
+            main.post { if (c === connection) { pairingFirst = first; codeAnswered = false; pairingCode = code; changed() } }
         }
 
         override fun onPaired(c: Connection, macKey: ByteArray) {
