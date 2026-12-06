@@ -70,23 +70,32 @@ object MacLink {
     /** Unreleased (Mac apps in the launcher): the apps installed on the connected Macs (APPS), asked for once a connection. */
     val apps: List<MacAppInfo> get() = peers.flatMap { it.apps }
 
-    /**
-     * Unreleased (pairing): a Mac asking for Allow to be clicked on it, and the code it shows, while a first pairing waits.
-     */
-    val pairing: Pair<String, String>? get() = peers.firstNotNullOfOrNull { p -> p.pairingCode?.let { p.name to it } }
+    /** Unreleased (pairing): one Mac's pairing as the connect page shows it; [needsPhone] while the phone's user is to compare. */
+    data class Pairing(val mac: Int, val name: String, val code: String, val needsPhone: Boolean)
 
     /**
-     * Unreleased (pairing): a Mac new to the phone whose code the phone's user has yet to compare (true), or did already
-     * (false); null if no pairing waits for the phone.
+     * Unreleased (pairing): the pairing to show, a Mac new to the phone whose code is still to be compared first. The page
+     * answers for exactly this one ([confirmPairing] with its [Pairing.mac] and [Pairing.code]).
      */
-    val pairingNeedsPhone: Boolean? get() = peers.firstOrNull { it.pairingCode != null && it.pairingFirst }?.let { !it.codeAnswered }
+    val pairing: Pairing?
+        get() {
+            val p = peers.firstOrNull { it.pairingCode != null && it.pairingFirst && !it.codeAnswered }
+                ?: peers.firstOrNull { it.pairingCode != null } ?: return null
+            val code = p.pairingCode ?: return null
+            return Pairing(p.index, p.name, code, p.pairingFirst && !p.codeAnswered)
+        }
 
-    /** Unreleased (pairing): the phone's user says the code matches the Mac's, or doesn't (which ends that link). */
-    fun confirmPairing(matches: Boolean) {
-        val p = peers.firstOrNull { it.pairingCode != null && it.pairingFirst } ?: return
+    /**
+     * Unreleased (pairing): the phone's user says the code shown for Mac [mac] matches the Mac's, or doesn't (which ends
+     * that link). Ignored unless that Mac still shows that [code] on the same connection.
+     */
+    fun confirmPairing(mac: Int, code: String, matches: Boolean) {
+        val p = peers.firstOrNull { it.index == mac } ?: return
+        val c = p.connection ?: return
+        if (p.pairingCode != code || !p.pairingFirst || p.codeAnswered) return
         Log.i(TAG, "pairing with ${p.name}: the phone's user says the codes ${if (matches) "match" else "differ"}")
         p.codeAnswered = true
-        p.connection?.confirmCode(matches)
+        c.confirmCode(matches)
         changed()
     }
 
