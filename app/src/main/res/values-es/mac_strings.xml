@@ -16,4 +16,6 @@
     <string name="mac_close_on_mac">Cerrar en %1$s</string>
     <string name="mac_waiting_for_app">Abriendo %1$s en el Mac… Su ventana aparecerá aquí en cuanto se abra.</string>
     <string name="local_mac">Mac</string>
+    <string name="mac_pairing">Emparejando con %1$s: comprueba que el Mac muestra %2$s y haz clic en Permitir en él.</string>
+    <string name="mac_refused">%1$s no ha dejado entrar a este teléfono (%2$s). Conéctate para volver a preguntar.</string>
 </resources>

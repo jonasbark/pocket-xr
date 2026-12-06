@@ -25,6 +25,13 @@ class MacLinkService : Service() {
             Log.i(MacLink.TAG, "closing Mac window $it, asked from the bar")
             MacLink.closeWindow(it)
         }
+        // Unreleased (typing in any language): the Space's keyboard typing into the Mac window a Space window shows.
+        if (intent?.action == ACTION_TEXT || intent?.action == ACTION_KEY) {
+            val id = MacLink.shownIn(intent.getIntExtra(EXTRA_SLOT, -1))
+            if (id == null) Log.i(MacLink.TAG, "typing: Mac window ${intent.getIntExtra(EXTRA_SLOT, -1) + 1} shows no Mac window")
+            else if (intent.action == ACTION_TEXT) intent.getStringExtra(EXTRA_TEXT)?.let { MacLink.text(id, it) }
+            else MacLink.key(id, intent.getIntExtra(EXTRA_KEY, -1).takeIf { it >= 0 } ?: return START_NOT_STICKY, 0)
+        }
         if (intent?.action == ACTION_LAUNCH) intent.getStringExtra(EXTRA_BUNDLE)?.let { MacLink.launch(intent.getIntExtra(EXTRA_MAC, 0), it) }
         return START_NOT_STICKY
     }
@@ -49,6 +56,23 @@ class MacLinkService : Service() {
         private const val EXTRA_BUNDLE = "bundle"
         private const val EXTRA_MAC = "mac"
         private const val ACTION_CLOSE = "com.hayeco.flipspaces.mac.CLOSE"
+        private const val ACTION_TEXT = "com.hayeco.flipspaces.mac.TEXT"
+        private const val ACTION_KEY = "com.hayeco.flipspaces.mac.KEY"
+        private const val EXTRA_SLOT = "slot"
+        private const val EXTRA_TEXT = "text"
+        private const val EXTRA_KEY = "key"
+
+        /** Unreleased (typing in any language): [text] typed into the Mac window Space window [slot] shows. */
+        fun text(context: Context, slot: Int, text: String) {
+            runCatching { context.startService(Intent(context, MacLinkService::class.java).setAction(ACTION_TEXT).putExtra(EXTRA_SLOT, slot).putExtra(EXTRA_TEXT, text)) }
+                .onFailure { Log.w(MacLink.TAG, "typing into Mac window ${slot + 1} failed: ${it.message}") }
+        }
+
+        /** A key (a macOS key code) pressed and let go in the Mac window Space window [slot] shows. */
+        fun key(context: Context, slot: Int, macKey: Int) {
+            runCatching { context.startService(Intent(context, MacLinkService::class.java).setAction(ACTION_KEY).putExtra(EXTRA_SLOT, slot).putExtra(EXTRA_KEY, macKey)) }
+                .onFailure { Log.w(MacLink.TAG, "a key for Mac window ${slot + 1} failed: ${it.message}") }
+        }
         private const val EXTRA_WINDOW = "window"
 
         /** Unreleased (the bar's long press): closes Mac window [id] (a phone id) on its Mac. */

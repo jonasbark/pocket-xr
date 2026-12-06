@@ -72,10 +72,15 @@ public final class KeyMap {
 
     /** Meta and Ctrl both map to Cmd so PC-style shortcuts work; Alt = Option. */
     static int modifiers(KeyEvent e) {
+        return modifiers(e.getMetaState());
+    }
+
+    /** The same from a meta state (a mouse click's: ⌘-click, ⇧-click). */
+    static int modifiers(int meta) {
         int m = 0;
-        if (e.isMetaPressed() || e.isCtrlPressed()) m |= CMD;
-        if (e.isShiftPressed()) m |= SHIFT;
-        if (e.isAltPressed()) m |= OPT;
+        if ((meta & (KeyEvent.META_META_ON | KeyEvent.META_CTRL_ON)) != 0) m |= CMD;
+        if ((meta & KeyEvent.META_SHIFT_ON) != 0) m |= SHIFT;
+        if ((meta & KeyEvent.META_ALT_ON) != 0) m |= OPT;
         return m;
     }
 }

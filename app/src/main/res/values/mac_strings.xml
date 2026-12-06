@@ -17,4 +17,6 @@
     <string name="mac_close_on_mac">Close on %1$s</string>
     <string name="mac_waiting_for_app">Starting %1$s on the Mac… Its window shows here as soon as it opens.</string>
     <string name="local_mac">Mac</string>
+    <string name="mac_pairing">Pairing with %1$s: check that the Mac shows %2$s, then click Allow on it.</string>
+    <string name="mac_refused">%1$s did not let this phone in (%2$s). Connect to ask again.</string>
 </resources>

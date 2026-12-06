@@ -2089,7 +2089,7 @@ open class TrackpadActivity : Activity(), PadHost {
      * edits it there) and sent in one go on Enter, then Enter itself; the launcher's search still gets each key at once,
      * as it goes to the Space, not to a display.
      */
-    private val typist by lazy { com.hayeco.flipspaces.spatial.SpaceTypist(TAG) { screen.showToast(getString(R.string.pad_cannot_type)) } }
+    private val typist by lazy { com.hayeco.flipspaces.spatial.SpaceTypist(TAG, this) { screen.showToast(getString(R.string.pad_cannot_type)) } }
 
     private fun flushText(enter: Boolean) = typist.flush(enter)
 

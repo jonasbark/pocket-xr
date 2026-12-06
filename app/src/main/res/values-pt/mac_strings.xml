@@ -16,4 +16,6 @@
     <string name="mac_close_on_mac">Fechar no %1$s</string>
     <string name="mac_waiting_for_app">A abrir %1$s no Mac… A janela aparece aqui assim que abrir.</string>
     <string name="local_mac">Mac</string>
+    <string name="mac_pairing">A emparelhar com %1$s: confirme que o Mac mostra %2$s e clique em Permitir nele.</string>
+    <string name="mac_refused">%1$s não deixou este telemóvel entrar (%2$s). Ligue para pedir de novo.</string>
 </resources>

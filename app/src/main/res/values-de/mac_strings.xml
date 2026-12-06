@@ -16,4 +16,6 @@
     <string name="mac_close_on_mac">Auf %1$s schließen</string>
     <string name="mac_waiting_for_app">%1$s startet auf dem Mac … Sein Fenster erscheint hier, sobald es sich öffnet.</string>
     <string name="local_mac">Mac</string>
+    <string name="mac_pairing">Kopplung mit %1$s: Prüfe, dass der Mac %2$s zeigt, und klicke dort auf Erlauben.</string>
+    <string name="mac_refused">%1$s hat dieses Telefon nicht zugelassen (%2$s). Verbinde dich, um erneut zu fragen.</string>
 </resources>

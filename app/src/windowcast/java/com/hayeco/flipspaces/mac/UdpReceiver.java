@@ -49,8 +49,13 @@ final class UdpReceiver {
     /** UDP_ACK at most this often: plenty for delay-based flow control, ~60 % fewer uplink messages than 8 ms. */
     volatile long ackIntervalMs = 15;
 
-    UdpReceiver(String host, int port, int payloadSize, long token, Sink sink) throws IOException {
+    /** The connection's keys from pairing: every packet is sealed (SecureChannel.Keys.openPacket). Null: plain packets. */
+    private final SecureChannel.Keys keys;
+    private final byte[] opened = new byte[2048];
+
+    UdpReceiver(String host, int port, int payloadSize, long token, SecureChannel.Keys keys, Sink sink) throws IOException {
         this.PAYLOAD = payloadSize;
+        this.keys = keys;
         this.agent = new InetSocketAddress(host, port);
         this.token = token;
         this.sink = sink;
@@ -101,7 +106,13 @@ final class UdpReceiver {
                 p.setLength(buf.length);
                 socket.receive(p);
                 lastPacketMs = SystemClock.uptimeMillis();
-                touched = handle(buf, p.getLength(), lastPacketMs);
+                if (keys == null) {
+                    touched = handle(buf, p.getLength(), lastPacketMs);
+                } else {
+                    // A packet that doesn't open (forged, or from before a reconnect) is dropped like a lost one.
+                    int n = keys.openPacket(buf, p.getLength(), opened);
+                    if (n > 0) touched = handle(opened, n, lastPacketMs);
+                }
             } catch (SocketTimeoutException ignored) {
                 // housekeeping below
             } catch (IOException e) {

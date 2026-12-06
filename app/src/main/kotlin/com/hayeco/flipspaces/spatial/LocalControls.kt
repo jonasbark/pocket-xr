@@ -37,7 +37,7 @@ import com.hayeco.flipspaces.core.spatial.LocalView.Snap
  * screen above the bar's place brings it back.
  */
 class LocalControls(context: Context, tag: String, back: () -> Unit) : FrameLayout(context) {
-    private val typist = SpaceTypist(tag) { Toast.makeText(context, R.string.pad_cannot_type, Toast.LENGTH_SHORT).show() }
+    private val typist = SpaceTypist(tag, context) { Toast.makeText(context, R.string.pad_cannot_type, Toast.LENGTH_SHORT).show() }
     private var typedSoFar = ""
     private var seen = SpaceSession.keyboardWanted.get()
     private var imeBottom = 0

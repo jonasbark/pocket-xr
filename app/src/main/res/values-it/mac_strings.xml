@@ -16,4 +16,6 @@
     <string name="mac_close_on_mac">Chiudi su %1$s</string>
     <string name="mac_waiting_for_app">Avvio di %1$s sul Mac… La sua finestra comparirà qui appena si apre.</string>
     <string name="local_mac">Mac</string>
+    <string name="mac_pairing">Abbinamento con %1$s: controlla che il Mac mostri %2$s, poi fai clic su Consenti sul Mac.</string>
+    <string name="mac_refused">%1$s non ha fatto entrare questo telefono (%2$s). Connettiti per chiedere di nuovo.</string>
 </resources>

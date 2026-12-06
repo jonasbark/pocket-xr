@@ -64,6 +64,30 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   tile and a Mac window's icon in the bar wear the Mac's short name ("Pro", "Air") instead of the laptop, and the
   window list puts it before each window. A Mac window's row of controls has a laptop and its Mac's name right of
   Back.
+- **The phone pairs with each Mac once, and the link is encrypted.** Anyone on the same Wi-Fi could connect to a
+  Mac's WindowCast agent and click and type in its windows. Now the first connection to a Mac shows a six digit code
+  on the phone and on the Mac, and the Mac asks whether to let the phone in; after a click on Allow there, the phone
+  and the Mac know each other and connect as before. Everything between them, the pictures included, is encrypted,
+  and a Mac that turns up with another key is refused. The Mac's menu bar icon lists the paired phones and can
+  forget them. Needs the updated WindowCast agent.
+- **Menus and popovers of Mac apps show in their windows.** A right click, a drop-down list or an autocomplete list
+  opened on the Mac but never showed on the phone, because macOS draws them as windows of their own. They now show in
+  place in the Mac window's picture (the part of a menu outside the window is cut off), and a click on them picks the
+  item instead of closing them.
+- **Clicks and typing land in the right Mac window.** macOS refuses to bring an app forward for a program in the
+  background, so a click could land in another window. The agent now uses the window server's own call for it, and
+  typing goes to the window's app only, so whatever happens on the Mac meanwhile the keys arrive where they should.
+  ⌘-click and ⇧-click work with a keyboard or mouse on the phone, a held key repeats or stays held on the Mac, and
+  drags work in apps that read the mouse's motion.
+- **Typing in any language into Mac windows.** The Space's keyboard turned text into key presses, which have no keys
+  for Chinese, Japanese, Korean or emoji. For a Mac window it now sends the text itself as it is typed, so every
+  language, voice typing and the keyboard's corrections arrive on the Mac.
+- **Mac apps' sound plays on the phone.** The sound of the apps whose windows the Space shows plays on the phone (or
+  the glasses), and is muted on the Mac meanwhile. macOS asks once on the Mac for permission to record the apps'
+  sound. Needs macOS 14.2 or later.
+- **A still Mac window shows straight away.** macOS sends a window's picture only when it changes, so a window that
+  stood still could stay black. The agent now sends one screenshot of it when no picture came. A Mac window hidden in
+  the Space is also captured once a second instead of 30 times, which saves the Mac some work.
 - **A window filling the phone's screen can be moved and resized again.** Fill screen and the snaps used the screen
   edge to edge, which put a window's Move pill and buttons, its grab band and its resize corner off the screen. Snaps
   now leave room for them at the screen's edges.

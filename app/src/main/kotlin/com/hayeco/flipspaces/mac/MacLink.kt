@@ -70,6 +70,14 @@ object MacLink {
     /** Unreleased (Mac apps in the launcher): the apps installed on the connected Macs (APPS), asked for once a connection. */
     val apps: List<MacAppInfo> get() = peers.flatMap { it.apps }
 
+    /**
+     * Unreleased (pairing): a Mac asking for Allow to be clicked on it, and the code it shows, while a first pairing waits.
+     */
+    val pairing: Pair<String, String>? get() = peers.firstNotNullOfOrNull { p -> p.pairingCode?.let { p.name to it } }
+
+    /** Unreleased (pairing): a Mac that did not let this phone in, and why; it is not asked again by itself. */
+    val refused: Pair<String, String>? get() = peers.firstNotNullOfOrNull { p -> p.refusal?.let { p.name to it } }
+
     /** The connected Macs' names. */
     val macName: String? get() = peers.filter { it.state == State.CONNECTED }.joinToString(", ") { it.name }.ifEmpty { null }
 
@@ -101,7 +109,7 @@ object MacLink {
         val p = peers.firstOrNull { it.host == host && it.port == port } ?: run {
             val used = peers.map { it.index }.toSet()
             val index = (0 until MAX_MACS).firstOrNull { it !in used } ?: run { Log.w(TAG, "too many Macs to add $host"); return }
-            Peer(index, host, port, "").also { peers += it }
+            Peer(index, host, port, "", "").also { peers += it }
         }
         save()
         if (p.state == State.CONNECTED || p.state == State.CONNECTING) return
@@ -154,6 +162,11 @@ object MacLink {
     fun key(id: Int, macKey: Int, modifiers: Int) = on(id) { c, a -> c.key(a, macKey, modifiers) }
     fun resize(id: Int, wPt: Float, hPt: Float) = on(id) { c, a -> c.resize(a, wPt, hPt) }
     fun closeWindow(id: Int) = on(id) { c, a -> c.closeWindow(a) }
+    fun keyEvent(id: Int, macKey: Int, modifiers: Int, phase: Int) = on(id) { c, a -> c.keyEvent(a, macKey, modifiers, phase) }
+    fun mouse(id: Int, action: Int, x: Float, y: Float, dx: Float, dy: Float, modifiers: Int) = on(id) { c, a -> c.mouse(a, action, x, y, dx, dy, modifiers) }
+
+    /** Unreleased (typing in any language): the Mac window Space window [slot] shows, or null. */
+    fun shownIn(slot: Int): Int? = claims[slot]
 
     /** Unreleased (Mac apps in the launcher): starts a Mac app on Mac [mac]; its window then comes in that Mac's list. */
     fun launch(mac: Int, bundle: String) {
@@ -165,8 +178,14 @@ object MacLink {
     }
 
     /** One Mac: its connection, and what its agent said. Its window ids are phone ids ([MacIds]). */
-    private class Peer(val index: Int, val host: String, val port: Int, savedName: String) : Connection.Listener {
+    private class Peer(val index: Int, val host: String, val port: Int, savedName: String, savedKey: String) : Connection.Listener {
         var connection: Connection? = null
+        /** Unreleased (pairing): the Mac's identity key, base64, as first paired; another key later is refused. */
+        @Volatile var macKey: String = savedKey
+        /** The code of a first pairing while the Mac waits for Allow. */
+        @Volatile var pairingCode: String? = null
+        @Volatile var refusal: String? = null
+        val audio = MacAudio { name }
         @Volatile var state = State.IDLE
         @Volatile var lastError: String? = null
         @Volatile var windows: List<MacWindowInfo> = emptyList()
@@ -176,9 +195,10 @@ object MacLink {
         val name: String get() = agentName.ifEmpty { host }
 
         fun connect() {
+            refusal = null
             main.removeCallbacks(retry)
             connection?.close()
-            val caps = Connection.CAP_UDP or if (hevc) Connection.CAP_HEVC else 0
+            val caps = Connection.CAP_UDP or Connection.CAP_AUDIO or if (hevc) Connection.CAP_HEVC else 0
             val c = Connection(this, caps)
             connection = c
             become(State.CONNECTING)
@@ -193,6 +213,8 @@ object MacLink {
             connection = null
             windows = emptyList()
             apps = emptyList()
+            pairingCode = null
+            audio.release()
             become(to)
         }
 
@@ -212,15 +234,55 @@ object MacLink {
 
         override fun onDisconnected(c: Connection, reason: String) {
             if (c !== connection) return
-            Log.i(TAG, "the link to $name ended: $reason${if (c.closedByUser()) "" else "; trying again in ${RETRY_MS / 1000} s"}")
+            // A Mac that said no would only ask again with every retry: connecting again waits for the user.
+            val again = !c.closedByUser() && !c.refused()
+            Log.i(TAG, "the link to $name ended: $reason${if (again) "; trying again in ${RETRY_MS / 1000} s" else ""}")
             lastError = reason
+            audio.release()
             main.post {
                 if (c !== connection) return@post
                 windows = emptyList()
                 apps = emptyList()
+                pairingCode = null
                 become(if (c.closedByUser()) State.IDLE else State.DOWN)
-                if (!c.closedByUser() && users > 0) main.postDelayed(retry, RETRY_MS)
+                if (again && users > 0) main.postDelayed(retry, RETRY_MS)
             }
+        }
+
+        override fun phoneName(): String {
+            val ctx = appContext
+            val set = ctx?.let { runCatching { android.provider.Settings.Global.getString(it.contentResolver, android.provider.Settings.Global.DEVICE_NAME) }.getOrNull() }
+            return set?.takeIf { it.isNotBlank() } ?: "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
+        }
+
+        override fun knownMacKey(c: Connection): ByteArray? =
+            macKey.takeIf { it.isNotEmpty() }?.let { runCatching { android.util.Base64.decode(it, android.util.Base64.NO_WRAP) }.getOrNull() }
+
+        override fun onPairingCode(c: Connection, code: String) {
+            Log.i(TAG, "pairing with $name: the Mac asks for Allow, code $code")
+            main.post { if (c === connection) { pairingCode = code; changed() } }
+        }
+
+        override fun onPaired(c: Connection, macKey: ByteArray) {
+            val key = android.util.Base64.encodeToString(macKey, android.util.Base64.NO_WRAP)
+            Log.i(TAG, "paired with $name: the link is encrypted${if (this.macKey.isEmpty()) " (its key kept for next time)" else ""}")
+            main.post {
+                pairingCode = null
+                if (this.macKey != key) { this.macKey = key; save() }
+            }
+        }
+
+        override fun onPairingRefused(c: Connection, reason: String) {
+            Log.i(TAG, "$name did not let the phone in: $reason")
+            refusal = reason
+        }
+
+        override fun onAudioFormat(c: Connection, sampleRate: Int, channels: Int) {
+            if (c === connection) audio.format(sampleRate, channels)
+        }
+
+        override fun onAudio(c: Connection, ptsUs: Long, data: ByteArray, offset: Int, length: Int) {
+            if (c === connection) audio.play(data, offset, length)
         }
 
         override fun onWindows(c: Connection, json: String) {
@@ -339,17 +401,17 @@ object MacLink {
                 val f = line.split('\t')
                 val index = f.getOrNull(0)?.toIntOrNull() ?: continue
                 val host = f.getOrNull(1)?.takeIf { it.isNotEmpty() } ?: continue
-                if (peers.none { it.index == index }) peers += Peer(index, host, f.getOrNull(2)?.toIntOrNull() ?: DEFAULT_PORT, f.getOrNull(3).orEmpty())
+                if (peers.none { it.index == index }) peers += Peer(index, host, f.getOrNull(2)?.toIntOrNull() ?: DEFAULT_PORT, f.getOrNull(3).orEmpty(), f.getOrNull(4).orEmpty())
             }
         } else prefs.getString(KEY_HOST, null)?.let { host ->
-            peers += Peer(0, host, prefs.getInt(KEY_PORT, DEFAULT_PORT), "")
+            peers += Peer(0, host, prefs.getInt(KEY_PORT, DEFAULT_PORT), "", "")
             save()
         }
     }
 
     private fun save() {
         val ctx = appContext ?: return
-        val text = peers.joinToString("\n") { "${it.index}\t${it.host}\t${it.port}\t${it.agentName.replace('\t', ' ').replace('\n', ' ')}" }
+        val text = peers.joinToString("\n") { "${it.index}\t${it.host}\t${it.port}\t${it.agentName.replace('\t', ' ').replace('\n', ' ')}\t${it.macKey}" }
         prefs(ctx).edit().putString(KEY_MACS, text).remove(KEY_HOST).remove(KEY_PORT).apply()
     }
 

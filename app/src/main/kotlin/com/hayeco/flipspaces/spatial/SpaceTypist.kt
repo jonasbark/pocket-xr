@@ -1,5 +1,6 @@
 package com.hayeco.flipspaces.spatial
 
+import android.content.Context
 import android.os.SystemClock
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
@@ -11,8 +12,12 @@ import com.hayeco.flipspaces.core.pointer.TextOp
  * at once. Text for the focused window is held until Enter and then sent in one go (0.5.82: a key sent to a window's
  * display moves that display to the top, which takes focus and closes the phone's keyboard after every key). Shared by
  * the trackpad's text field and the local Space's.
+ *
+ * Unreleased (typing in any language): a Mac window gets the text itself, each step at once (its agent types any
+ * script and emoji; Android's key map has no keys for those). The keyboard's own corrections and the words a Chinese,
+ * Japanese or Korean keyboard composes arrive as deletes and new text, which the Mac shows as they happen.
  */
-class SpaceTypist(private val tag: String, private val cannotType: () -> Unit) {
+class SpaceTypist(private val tag: String, private val context: Context? = null, private val cannotType: () -> Unit) {
     private val held = StringBuilder()
 
     /** Characters typed for the window and not sent yet. */
@@ -34,6 +39,15 @@ class SpaceTypist(private val tag: String, private val cannotType: () -> Unit) {
                 TextOp.Enter -> "enter"
             } + if (launcher) " into the launcher's search" else " for the focused window (held until Enter)",
         )
+        val macSlot = if (launcher || context == null) -1 else macSlot()
+        if (macSlot >= 0) {
+            when (op) {
+                is TextOp.Type -> com.hayeco.flipspaces.mac.MacLinkService.text(context!!, macSlot, op.text)
+                TextOp.Delete -> com.hayeco.flipspaces.mac.MacLinkService.key(context!!, macSlot, MAC_DELETE)
+                TextOp.Enter -> com.hayeco.flipspaces.mac.MacLinkService.key(context!!, macSlot, MAC_RETURN)
+            }
+            return
+        }
         when (op) {
             is TextOp.Type -> if (launcher) {
                 op.text.forEach { SpaceSession.send(SpaceCommand.LauncherKey(it)) }
@@ -69,6 +83,19 @@ class SpaceTypist(private val tag: String, private val cannotType: () -> Unit) {
             held.clear()
         }
         if (enter) key(KeyEvent.KEYCODE_ENTER)
+    }
+
+    /** The Mac window slot ([com.hayeco.flipspaces.mac.MacWindowSlots]) of the focused window, or -1. */
+    private fun macSlot(): Int {
+        val s = SpaceSession.state.value
+        val panel = s.panels.firstOrNull { it.id == s.focusedPanelId } ?: return -1
+        return com.hayeco.flipspaces.mac.MacWindowSlots.slotOf(panel.activityName)
+    }
+
+    private companion object {
+        /** macOS key codes: Delete (backspace) and Return. */
+        const val MAC_DELETE = 51
+        const val MAC_RETURN = 36
     }
 
     /** One key pressed and let go in the focused window. */

@@ -192,7 +192,10 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
         finder.start()
         // While the link retries, the page stays as it is (a rebuild would take the keyboard from the address field).
         val error = MacLink.lastError
+        val pairing = MacLink.pairing
         val status = when {
+            pairing != null -> getString(R.string.mac_pairing, pairing.first, pairing.second)
+            MacLink.refused != null -> MacLink.refused!!.let { getString(R.string.mac_refused, it.first, it.second) }
             MacLink.state != MacLink.State.IDLE && error != null -> getString(R.string.mac_down, error)
             MacLink.state == MacLink.State.CONNECTING -> getString(R.string.mac_connecting, MacLink.host ?: "")
             else -> getString(R.string.mac_connect_hint)
@@ -451,16 +454,17 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
         return true
     }
 
-    /** A mouse (or the Space's pointer): the left button presses and drags, the right one right-clicks. */
+    /** A mouse (or the Space's pointer): the left button presses and drags, the right one right-clicks; ⌘ and ⇧ held on a keyboard go with the click. */
     private fun onMouse(e: MotionEvent): Boolean {
         val id = window?.id ?: return false
+        val mods = KeyMap.modifiers(e.metaState)
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN ->
-                if (e.buttonState and MotionEvent.BUTTON_SECONDARY != 0) at(e.x, e.y) { x, y -> MacLink.mouse(id, Connection.MOUSE_RIGHT, x, y) }
-                else at(e.x, e.y) { x, y -> MacLink.mouse(id, Connection.MOUSE_DOWN, x, y) }
-            MotionEvent.ACTION_MOVE -> at(e.x, e.y) { x, y -> MacLink.mouse(id, Connection.MOUSE_MOVE, x, y) }
+                if (e.buttonState and MotionEvent.BUTTON_SECONDARY != 0) at(e.x, e.y) { x, y -> MacLink.mouse(id, Connection.MOUSE_RIGHT, x, y, 0f, 0f, mods) }
+                else at(e.x, e.y) { x, y -> MacLink.mouse(id, Connection.MOUSE_DOWN, x, y, 0f, 0f, mods) }
+            MotionEvent.ACTION_MOVE -> at(e.x, e.y) { x, y -> MacLink.mouse(id, Connection.MOUSE_MOVE, x, y, 0f, 0f, mods) }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                if (e.buttonState and MotionEvent.BUTTON_SECONDARY == 0) at(e.x, e.y) { x, y -> MacLink.mouse(id, Connection.MOUSE_UP, x, y) }
+                if (e.buttonState and MotionEvent.BUTTON_SECONDARY == 0) at(e.x, e.y) { x, y -> MacLink.mouse(id, Connection.MOUSE_UP, x, y, 0f, 0f, mods) }
         }
         return true
     }
@@ -491,18 +495,28 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
             return true
         }
         if (KeyEvent.isModifierKey(kc)) return true
-        if (event.action != KeyEvent.ACTION_DOWN) return true
         val mods = KeyMap.modifiers(event)
         val special = KeyMap.special(kc)
-        when {
-            mods and (KeyMap.CMD or KeyMap.OPT) != 0 -> KeyMap.any(kc).takeIf { it >= 0 }?.let { MacLink.key(id, it, mods) }
-            special >= 0 -> MacLink.key(id, special, mods)
-            else -> {
-                val ch = event.unicodeChar
-                if (ch != 0) MacLink.text(id, String(Character.toChars(ch)))
-                else KeyMap.any(kc).takeIf { it >= 0 }?.let { MacLink.key(id, it, mods) }
-            }
+        // Shortcuts and keys that type nothing go as presses and releases, so a held arrow or Delete repeats on the
+        // Mac as it does here, and a key can be held down (games, push to talk).
+        val code = when {
+            mods and (KeyMap.CMD or KeyMap.OPT) != 0 -> KeyMap.any(kc)
+            special >= 0 -> special
+            else -> -1
         }
+        if (code >= 0) {
+            val phase = when {
+                event.action == KeyEvent.ACTION_UP -> Connection.KEY_UP
+                event.repeatCount > 0 -> Connection.KEY_REPEAT
+                else -> Connection.KEY_DOWN
+            }
+            if (event.action == KeyEvent.ACTION_DOWN || event.action == KeyEvent.ACTION_UP) MacLink.keyEvent(id, code, mods, phase)
+            return true
+        }
+        if (event.action != KeyEvent.ACTION_DOWN) return true
+        val ch = event.unicodeChar
+        if (ch != 0) MacLink.text(id, String(Character.toChars(ch)))
+        else KeyMap.any(kc).takeIf { it >= 0 }?.let { MacLink.key(id, it, mods) }
         return true
     }
 
