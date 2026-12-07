@@ -2,6 +2,15 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.74: This phone's screen as a window in the Space
+
+- **This phone's screen in the glasses.** The launcher's new **This phone** tile, first among the apps, opens the
+  phone's own screen as a window in the Space. It keeps the phone's shape, follows the window's size and the phone's
+  turn, and closes with the window. Apps that protect their screen show black in it. It needs no new permission.
+  On a closed Flip it mirrors the inner screen, which is off, so the window stays black. Thanks to Felix3322.
+
+Checked with unit tests and builds; not yet run on a phone with glasses.
+
 ## 1.6.73: Mouse and keyboard shortcuts, layouts in Immersive, and Back from full screen
 
 - **The mouse's wheel click does Adjust all.** Thanks to a tester with a VITURE Pro and a Dell mouse and keyboard.
