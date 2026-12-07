@@ -279,6 +279,21 @@
                 android:name="com.samsung.android.dex.launchheight"
                 android:value="0" />
         </activity>
+        <!-- This phone's own screen as a window of the Space (phonescreen.PhoneScreenActivity): opened on a Space panel like
+             an app (exported, so the panel host can start it), where it shows a mirror of the phone's screen made by the
+             panel service. In the main process, where that service is bound. Its own task affinity and singleTask, as the
+             PC screens have. -->
+        <activity
+            android:name=".phonescreen.PhoneScreenActivity"
+            android:exported="true"
+            android:label="@string/phone_screen_tile"
+            android:icon="@drawable/ic_phone_screen_tile"
+            android:taskAffinity="com.hayeco.flipspaces.phonescreen"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
         <!-- PC screens, first proof: a PC's screen streamed from Sunshine or Apollo, opened on a Space panel like an app
              (exported, so the panel host can start it). Its own process: moonlight-common-c holds one connection per
              process. Its own task affinity: with the app's default one, a start of the app on the phone (the ready

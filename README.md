@@ -125,6 +125,10 @@ Other phones with video out should work. Own glasses or a phone not marked as co
 
 - **Windows in space.** Any Android app opens as a window around you, at its own size and distance. You can drag a
   window by its edge, snap it next to others, curve it, or push it further and pull it closer.
+- **This phone, in a window.** The launcher's **This phone** tile opens your phone's own screen as a window, so what
+  is on the phone can be read in the glasses without looking down at it. It only shows the screen (the phone is in
+  your hand); an app that protects its content is black in it, and so is the inner screen of a closed Flip. Not yet
+  tried on a phone with glasses.
 - **Lock screens.** One tap on the Lock button by the window keys, or in the Menu, keeps every window where it is:
   nothing moves or resizes, while clicks, scrolls and typing still reach the apps. A small lock shows on a locked
   window, and the setting is kept after a restart. Unlocked, a window resizes only from a clear drag on the blue handle

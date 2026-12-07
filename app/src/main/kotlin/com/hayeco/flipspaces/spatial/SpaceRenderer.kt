@@ -4008,7 +4008,9 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
                             removePanel(p.panel.id)
                             return@onGl
                         }
-                        val newer = if (pcScreen) null else com.hayeco.flipspaces.core.spatial.SingleWindowApp.movedTo(p.window(), panels.values.map { it.window() })
+                        // This phone's screen is one of Pocket XR's own windows too: closed, it has not "moved" to a PC screen.
+                        val ownWindow = pcScreen || com.hayeco.flipspaces.phonescreen.PhoneScreenWindow.isWindow(p.panel.activityName)
+                        val newer = if (ownWindow) null else com.hayeco.flipspaces.core.spatial.SingleWindowApp.movedTo(p.window(), panels.values.map { it.window() })
                         p.state = now.copy(appClosed = true)
                         p.ask = null
                         p.movedTo = null
@@ -4689,8 +4691,11 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // PC screens: each of the three is its own window ([com.hayeco.flipspaces.pcscreen.PcScreenSlots]), all from
         // this app's package, so a PC screen's tile brings back its own window only.
         val pcSlot = com.hayeco.flipspaces.pcscreen.PcScreenSlots.slotOf(app.activityName)
-        val alreadyOpen = if (pcSlot >= 0) layout.panels.firstOrNull { it.activityName == app.activityName } else layout.showing(app.packageName)
-        if (!store.newInstance || pcSlot >= 0) alreadyOpen?.let { open ->
+        // This phone's screen is a window of Pocket XR's own too, of the same package as the PC screens: found by its own
+        // activity, so its tile never brings a PC screen back in its place, and it is one window however often it is asked for.
+        val ownWindow = pcSlot >= 0 || com.hayeco.flipspaces.phonescreen.PhoneScreenWindow.isWindow(app.activityName)
+        val alreadyOpen = if (ownWindow) layout.panels.firstOrNull { it.activityName == app.activityName } else layout.showing(app.packageName)
+        if (!store.newInstance || ownWindow) alreadyOpen?.let { open ->
             val (yaw, pitch) = at ?: gaze()
             val next = if (inFrontOfGaze) layout.bringTo(open.id, yaw, pitch) else layout.raise(open.id)
             setLayout(next, commit = true)

@@ -463,6 +463,37 @@ object PanelHost {
         }
     }
 
+    /**
+     * This phone's own screen, mirrored onto [surface] (the "This phone" window, [com.hayeco.flipspaces.phonescreen]): a
+     * display of the panel service's that mirrors the phone's screen and holds no apps
+     * ([com.hayeco.flipspaces.core.spatial.PhoneScreenMirror.FLAGS]). It is resized, given a surface and released like a
+     * window's display ([resize], [setSurface], [release]). [done] gets the display's id or the error, and the generation
+     * the call ran on.
+     */
+    fun mirror(width: Int, height: Int, surface: Surface, done: (id: Int?, error: String?, generation: Int) -> Unit) {
+        calls.execute {
+            val gen = generation
+            val h = host ?: return@execute done(null, notConnected(), gen)
+            try {
+                val name = PanelDisplays.displayName(com.hayeco.flipspaces.core.spatial.PhoneScreenMirror.LABEL)
+                val id = h.createDisplay(name, width, height, PanelDisplays.DENSITY_DPI, com.hayeco.flipspaces.core.spatial.PhoneScreenMirror.FLAGS, surface, 0f)
+                if (id < 0) {
+                    val why = h.lastError()
+                    Log.w(PANEL_TAG, "mirror of the phone's screen failed: $why")
+                    return@execute done(null, why.toString(), gen)
+                }
+                panelDisplayIds += id
+                reportedDisplayIds += id
+                Log.i(PANEL_TAG, "created display $id mirroring the phone's screen, ${width}x$height (generation $gen); ${h.describeDisplay(id)}")
+                done(id, null, gen)
+            } catch (e: Exception) {
+                val why = "${e.javaClass.simpleName}: ${e.message}"
+                Log.w(PANEL_TAG, "mirror of the phone's screen failed: Panel service call failed: $why")
+                done(null, why, gen)
+            }
+        }
+    }
+
     /** 0.5.21: [dpi] too, which a window's size and Wide view set ([com.hayeco.flipspaces.core.spatial.PanelDisplaySize]). */
     fun resize(displayId: Int, width: Int, height: Int, dpi: Int = PanelDisplays.DENSITY_DPI, done: (String?) -> Unit = {}) {
         calls.execute {
