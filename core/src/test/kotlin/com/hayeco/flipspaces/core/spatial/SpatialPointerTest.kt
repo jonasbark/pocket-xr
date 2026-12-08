@@ -108,6 +108,32 @@ class SpatialPointerTest {
     }
 
     @Test
+    fun trackpadTapOnTheCornerHoldsTheWindowToResizeUntilTheNextTap() {
+        val p = pointer()
+        val yaw = panel.widthDeg / 2f + 0.5f
+        val pitch = -panel.heightDeg / 2f - 0.5f
+        p.handle(PointerSignal.MoveBy(yaw / 0.04f, -pitch / 0.04f), Quat.IDENTITY, layout, pixels)
+        assertEquals(PanelZone.CORNER, p.hover?.zone)
+        // A tap: down and up at once. The app under the handle gets no touch; the window stays held.
+        val tap = p.handle(PointerSignal.Down(pad = true), Quat.IDENTITY, layout, pixels) + p.handle(PointerSignal.Up(), Quat.IDENTITY, layout, pixels)
+        assertTrue(tap.none { it is SpaceAction.Touch })
+        assertTrue(tap.filterIsInstance<SpaceAction.Layout>().none { it.commit })
+        // With no finger down, the cursor's moves size it: wider only, so its shape changes.
+        val wider = p.handle(PointerSignal.MoveBy(8f / 0.04f, 0f), Quat.IDENTITY, layout, pixels)
+            .filterIsInstance<SpaceAction.Layout>().last().layout.panel(1)!!
+        assertTrue(wider.widthDeg > panel.widthDeg + 4f)
+        assertEquals(panel.heightDeg, wider.heightDeg, 1f)
+        // The next tap lets go: saved, and that tap reaches no app.
+        val drop = p.handle(PointerSignal.Down(pad = true), Quat.IDENTITY, layout.replace(wider), pixels) +
+            p.handle(PointerSignal.Up(), Quat.IDENTITY, layout.replace(wider), pixels)
+        assertTrue(drop.filterIsInstance<SpaceAction.Layout>().last().commit)
+        assertTrue(drop.none { it is SpaceAction.Touch })
+        // Afterwards the cursor moves without resizing.
+        val after = p.handle(PointerSignal.MoveBy(8f / 0.04f, 0f), Quat.IDENTITY, layout.replace(wider), pixels)
+        assertTrue(after.filterIsInstance<SpaceAction.Layout>().isEmpty())
+    }
+
+    @Test
     fun twoFingerScrollDragsInsideThePanelWithWheelScrollOff() {
         val p = SpatialPointer(frustum, PointerSettings(wheelScroll = false))
         val begin = p.handle(PointerSignal.Scroll(0f, 0f, Phase.BEGIN), Quat.IDENTITY, layout, pixels)

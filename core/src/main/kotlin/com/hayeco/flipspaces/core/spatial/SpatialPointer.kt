@@ -211,6 +211,18 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
     private data class Resizing(val panelId: Int) : Grab
 
     /**
+     * Unreleased (Jonas, on the glasses: "there's a rounded corner drag handle, but I can't touch and pan it"): the
+     * trackpad's tap on the resize handle picks the window up to resize, as a tap on its bar picks it up to move. The
+     * cursor's moves then size it freely (its shape too, as a held corner does), and the next tap lets go. A long press
+     * dragged and lifted resizes and lets go at the lift, as before.
+     */
+    private class PadResizing(val panelId: Int, val sinceMs: Long, val dir: Vec3) : Grab {
+        /** The press that picked it up is still down. */
+        var pickPress = true
+        var movedDeg = 0f
+    }
+
+    /**
      * 1.1.15: a press on the resize handle, not yet a resize ([CornerDrag]): the press's ray [dir], when it went down, and
      * where it clicks the app ([u], [v]; [touched] when a touch went down there).
      */
@@ -474,6 +486,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         is Touching -> g.panelId
         is Moving -> g.panelId
         is Resizing -> g.panelId
+        is PadResizing -> g.panelId
         is CornerPress -> g.panelId
         is Scaling -> g.panelId
         is Scrolling -> g.panelId
@@ -485,7 +498,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
 
     private fun grabZone(a: Aim): PanelZone? = when (a.grab) {
         is Moving, is Holding -> PanelZone.TITLE_BAR
-        is Resizing, is Scaling, is Stretching -> PanelZone.CORNER
+        is Resizing, is PadResizing, is Scaling, is Stretching -> PanelZone.CORNER
         is Touching, is Scrolling, is Wheeling, is Zooming, is PadScrolling, is PadWheelScroll -> PanelZone.BODY
         else -> null
     }
@@ -1181,6 +1194,13 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
                     g.pressMoved = 0f
                     return
                 }
+                // Unreleased: the tap that lets go of a window picked up by its resize handle; nothing else gets it.
+                (a.grab as? PadResizing)?.takeIf { !it.pickPress }?.let { g ->
+                    out += SpaceAction.Note("window ${g.panelId}: resize from the trackpad done")
+                    release(a, layout, out, cancel = false)
+                    a.grab = Button
+                    return
+                }
                 // A press lands exactly where it was aimed (the lock), never on an eased aim.
                 signal.at?.let { if (settings.handsSteer) aimAt(a, it.x, it.y, signal.timeMs, headAt, origin, dir, held = true) }
                 a.interp.snap(clockMs)
@@ -1191,6 +1211,15 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
             is PointerSignal.Up -> {
                 (a.grab as? Holding)?.let { g ->
                     holdUp(a, g, layout, out)
+                    return
+                }
+                (a.grab as? PadResizing)?.takeIf { it.pickPress }?.let { g ->
+                    g.pickPress = false
+                    // A tap keeps it held for the cursor to size; a long press dragged lets go at the lift.
+                    if (clockMs - g.sinceMs >= PadWindowMath.DROP_TAP_MS && g.movedDeg >= CornerDrag.MOVE_DEG) {
+                        out += SpaceAction.Note("window ${g.panelId}: resized with a held drag on the trackpad")
+                        release(a, layout, out, cancel = false)
+                    }
                     return
                 }
                 // 0.5.11: a hand's scroll ends where it is going, with its speed, so the app flings;
@@ -2106,7 +2135,12 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
                 Moving(hit.panel.id, wrapDegrees(hit.panel.yawDeg - angles.yawDeg), hit.panel.pitchDeg - angles.pitchDeg)
             }
             // 1.1.15: the handle waits for a clear drag ([CornerDrag]); until then the press is a click on the app there.
-            PanelZone.CORNER -> {
+            PanelZone.CORNER -> if (pad && a === main && !windowsLocked) {
+                tweens.remove(hit.panel.id)
+                out += SpaceAction.Haptic(PadHaptic.PICKUP)
+                out += SpaceAction.Note("window ${hit.panel.id} ${hit.panel.label} picked up by its resize handle from the trackpad")
+                PadResizing(hit.panel.id, clockMs, ray.dir.normalized())
+            } else {
                 val click = CornerDrag.clickAt(hit.u, hit.v, PanelHitTester.FRAME_INSET_DEG / hit.panel.widthDeg, PanelHitTester.FRAME_INSET_DEG / hit.panel.heightDeg)
                 if (click != null) {
                     liftThrow(hit.panel.id, out)
@@ -2284,6 +2318,13 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
             }
             is Resizing -> {
                 val panel = layout.panel(g.panelId) ?: return
+                val resized = SpaceLayout.resizeTo(panel, ray)
+                if (resized != panel) out += SpaceAction.Layout(layout.replace(resized), commit = false)
+                a.hover = null
+            }
+            is PadResizing -> {
+                val panel = layout.panel(g.panelId) ?: return
+                g.movedDeg = maxOf(g.movedDeg, angleDeg(g.dir, ray.dir.normalized()))
                 val resized = SpaceLayout.resizeTo(panel, ray)
                 if (resized != panel) out += SpaceAction.Layout(layout.replace(resized), commit = false)
                 a.hover = null
@@ -2472,7 +2513,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
             is Touching -> out += SpaceAction.Touch(g.panelId, if (cancel) TouchPhase.CANCEL else TouchPhase.UP, g.u, g.v)
             // 1.1.15: a handle press let go before it was a drag: the click on the app ends where it went down.
             is CornerPress -> if (g.touched) out += SpaceAction.Touch(g.panelId, if (cancel) TouchPhase.CANCEL else TouchPhase.UP, g.u, g.v)
-            is Moving, is Resizing, is Scaling -> {
+            is Moving, is Resizing, is Scaling, is PadResizing -> {
                 val latest = out.filterIsInstance<SpaceAction.Layout>().lastOrNull()?.layout ?: layout
                 out += SpaceAction.Layout(latest, commit = true)
             }

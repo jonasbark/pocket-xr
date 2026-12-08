@@ -4,6 +4,9 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 
 ## Unreleased
 
+- **Resize a window from the trackpad with a tap on its corner.** The round handle at a window's corner only resized
+  after a long press, so a tap or a drag on it seemed to do nothing. Now a tap on it picks the window up to resize,
+  as a tap on its bar picks it up to move: move the finger to size it, its shape too, and tap again to let go.
 - **The Space on the phone itself, no glasses needed.** With no glasses plugged in, the trackpad's Home button opens
   the Space on the phone's own screen, drawn with the phone's own view so windows sit in it with room around them.
   Touch it directly: one finger taps, drags windows by their bar and scrolls inside apps, two fingers scroll, pinch
