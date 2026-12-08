@@ -2,6 +2,16 @@
 
 Each release lists what changed for people using Pocket XR. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.6.75: Open the Space and Wallpaper, easy to find
+
+- **Open the Space from the trackpad.** When your glasses are connected the trackpad says so, with an **Open the
+  Space** button. Without glasses it asks you to plug them in.
+- **Open the Space and Wallpaper in the menu.** Two new tiles, Open the Space first.
+- **A Wallpaper screen of its own.** Large pictures of each scene to choose from, your own picture or 360° panorama,
+  and the sliders under them. It is the second row of Settings and no longer under Spatial windows.
+
+Checked with unit tests and builds; not yet run on a phone with glasses.
+
 ## 1.6.74: This phone's screen as a window in the Space
 
 - **This phone's screen in the glasses.** The launcher's new **This phone** tile, first among the apps, opens the
