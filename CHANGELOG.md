@@ -4,6 +4,9 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 
 ## Unreleased
 
+- **Windows stay on a view that doesn't turn.** In Ultrawide, or with head tracking off, the view is fixed, yet a
+  window could be dragged up past its top edge and only a faded corner of it stayed in sight. A window let go partly
+  off such a view now slides back onto it, its size kept.
 - **In 2D the window you bring forward is in front.** A window pushed closer covered every window behind it, and
   moving another one over it left it underneath. In 2D, with no depth to see, windows now stack as on a desktop:
   the one picked up or tapped last is in front. In 3D side by side the nearer window stays in front.

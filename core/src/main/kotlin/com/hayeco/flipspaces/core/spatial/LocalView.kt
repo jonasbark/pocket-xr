@@ -92,6 +92,27 @@ object LocalView {
         return Insets(band, controls, band, if (panel.isApp) controls else band)
     }
 
+    /**
+     * Unreleased (Jonas, head tracking off on the glasses: "I can drag windows out of the view field on top - it then
+     * shows faded out corner on top"): with the view fixed, [panel] moved just far enough to be wholly on screen (with its
+     * controls row above and grab band around, [insetsM]) about the view's centre [viewYawDeg], [viewPitchDeg]; a
+     * window larger than the screen is centred on it that way. Its size and distance stay.
+     */
+    fun keepInView(panel: SpacePanel, frustum: ViewFrustum, viewYawDeg: Float, viewPitchDeg: Float): SpacePanel {
+        val m = insetsM(panel)
+        fun deg(sizeM: Float) = atan2(sizeM, SNAP_DISTANCE_M) * RAD
+        fun fit(at: Float, size: Float, centre: Float, half: Float, lowM: Float, highM: Float): Float {
+            val lo = centre - half + deg(lowM) + size / 2f
+            val hi = centre + half - deg(highM) - size / 2f
+            return if (lo <= hi) at.coerceIn(lo, hi) else (lo + hi) / 2f
+        }
+        val yawOff = wrapDegrees(panel.yawDeg - viewYawDeg)
+        val yaw = fit(yawOff, panel.widthDeg, 0f, frustum.horizontalFovDeg / 2f, m.left, m.right)
+        val pitch = fit(panel.pitchDeg, panel.heightDeg, viewPitchDeg, frustum.verticalFovDeg / 2f, m.bottom, m.top)
+        if (yaw == yawOff && pitch == panel.pitchDeg) return panel
+        return panel.copy(yawDeg = wrapDegrees(viewYawDeg + yaw), pitchDeg = pitch.coerceIn(-PanelLimits.MAX_PITCH, PanelLimits.MAX_PITCH))
+    }
+
     fun place(panel: SpacePanel, frustum: ViewFrustum, viewYawDeg: Float, snap: Snap): SpacePanel {
         val d = SNAP_DISTANCE_M
         // The screen's half width and height on the plane, and the part of it snaps share ([insetsM]).

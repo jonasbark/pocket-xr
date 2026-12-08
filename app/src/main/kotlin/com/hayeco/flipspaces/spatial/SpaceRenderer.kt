@@ -1240,6 +1240,10 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // side 3D the nearer one stays in front, as the eyes see it.
         com.hayeco.flipspaces.core.spatial.PanelOrder.raiseOnly = localView || stereo != StereoMode.SIDE_BY_SIDE
         pointer.edgeSnap = localView
+        // Unreleased (Jonas: "why is the visible area so small, why can't I move the window higher?"): where the view stays
+        // put, Ultrawide's flat canvas (86.8 by 29.8 degrees on the One Pro) or head tracking off, there is nothing above
+        // or below it to look at, so a window let go partly off it is moved back onto it.
+        pointer.keepInView = !localView && (ultrawide || mode?.mode == SpatialMode.HEAD_LOCKED)
         gameClock?.let {
             drawGameClockFrame(it)
             return

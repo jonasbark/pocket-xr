@@ -2509,6 +2509,14 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         val dropX = a.offsetYaw / (frustum.horizontalFovDeg / 2f)
         val dropY = a.offsetPitch / (frustum.verticalFovDeg / 2f)
         val dragged = (a.grab as? Moving)?.panelId ?: (a.grab as? Holding)?.takeIf { !it.sizing }?.panelId
+        val placed = when (val g = a.grab) {
+            is Moving -> g.panelId
+            is Holding -> g.panelId
+            is Resizing -> g.panelId
+            is PadResizing -> g.panelId
+            is Scaling -> g.panelId
+            else -> null
+        }
         when (val g = a.grab) {
             is Touching -> out += SpaceAction.Touch(g.panelId, if (cancel) TouchPhase.CANCEL else TouchPhase.UP, g.u, g.v)
             // 1.1.15: a handle press let go before it was a drag: the click on the app ends where it went down.
@@ -2574,7 +2582,25 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
                 }
             }
         }
+        if (keepInView && !cancel && placed != null) {
+            val easing = tweens[placed]
+            (easing?.to ?: latest(layout, out).panel(placed))?.let { p ->
+                val head = Angles.of(lastHead.forward)
+                val inside = LocalView.keepInView(p, frustum, head.yawDeg, head.pitchDeg)
+                if (inside != p) {
+                    // Already easing somewhere (a snap): there, but on the view.
+                    tweens[placed] = if (easing != null) PanelTween(easing.from, inside, easing.startMs, easing.durationMs) else PanelTween(p, inside, clockMs)
+                    out += SpaceAction.Note("window $placed ${p.label} let go partly off the fixed view: moved back onto it (yaw %.1f to %.1f, pitch %.1f to %.1f)".fmt(p.yawDeg, inside.yawDeg, p.pitchDeg, inside.pitchDeg))
+                }
+            }
+        }
     }
+
+    /**
+     * Unreleased (head tracking off on the glasses): the view doesn't turn, so a window let go partly off it is moved
+     * back onto it ([LocalView.keepInView]).
+     */
+    var keepInView = false
 
     private fun scroll(
         s: PointerSignal.Scroll,

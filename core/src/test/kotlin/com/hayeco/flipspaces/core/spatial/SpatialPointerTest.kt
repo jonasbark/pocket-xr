@@ -134,6 +134,22 @@ class SpatialPointerTest {
     }
 
     @Test
+    fun withTheViewFixedAWindowLetGoAboveItComesBackOntoIt() {
+        val f = ViewFrustum(1920, 1080, 57f)
+        val tall = panel.copy(pitchDeg = 9.6f, widthDeg = 31.9f, heightDeg = 18.6f)
+        val inside = LocalView.keepInView(tall, f, 0f, 0f)
+        // Its top (plus the controls row above it) is within the top of the view; nothing else changed.
+        assertTrue(inside.pitchDeg + inside.heightDeg / 2f < f.verticalFovDeg / 2f)
+        assertTrue(inside.pitchDeg < tall.pitchDeg)
+        assertEquals(tall.yawDeg, inside.yawDeg, 1e-3f)
+        assertEquals(tall.widthDeg, inside.widthDeg, 1e-3f)
+        assertEquals(tall.distanceM, inside.distanceM, 1e-3f)
+        // One already on the view stays where it is.
+        val centred = panel.copy(widthDeg = 20f, heightDeg = 12f)
+        assertEquals(centred, LocalView.keepInView(centred, f, 0f, 0f))
+    }
+
+    @Test
     fun twoFingerScrollDragsInsideThePanelWithWheelScrollOff() {
         val p = SpatialPointer(frustum, PointerSettings(wheelScroll = false))
         val begin = p.handle(PointerSignal.Scroll(0f, 0f, Phase.BEGIN), Quat.IDENTITY, layout, pixels)
