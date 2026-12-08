@@ -11,6 +11,7 @@
     <string name="wallpaper_picture">Dein Bild</string>
     <string name="wallpaper_brightness">Helligkeit: %1$d %%</string>
     <string name="wallpaper_picture_width">Bildbreite: %1$d°</string>
+    <string name="wallpaper_turn">Drehung: %1$d°</string>
     <string name="wallpaper_picture_help">Ein 360°-Panorama (doppelt so breit wie hoch) liegt rundum. Jedes andere Bild ist eine große Leinwand vor dir, beleuchtet von seinen eigenen Farben.</string>
     <string name="wallpaper_choose">Bild wählen</string>
     <string name="wallpaper_change">Anderes Bild wählen</string>

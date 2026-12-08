@@ -11,6 +11,7 @@
     <string name="wallpaper_picture">你的圖片</string>
     <string name="wallpaper_brightness">亮度：%1$d %%</string>
     <string name="wallpaper_picture_width">圖片寬度：%1$d°</string>
+    <string name="wallpaper_turn">旋轉：%1$d°</string>
     <string name="wallpaper_picture_help">360° 全景圖（寬度是高度的兩倍）會環繞在你四周。其他圖片會成為前方的一塊大螢幕，並用它自己的顏色照亮周圍。</string>
     <string name="wallpaper_choose">選擇圖片</string>
     <string name="wallpaper_change">選擇其他圖片</string>

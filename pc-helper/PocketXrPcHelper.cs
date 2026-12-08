@@ -394,6 +394,8 @@ namespace PocketXr
                     PathValue(new object[] { "video", "emulated_headset_view_resolution", "variant" }, "Scale"),
                     PathValue(new object[] { "video", "emulated_headset_view_resolution", "Scale" }, 1.0),
                     PathValue(new object[] { "video", "preferred_fps" }, 60.0),
+                    PathValue(new object[] { "video", "encoder_config", "rate_control_mode", "variant" }, "Cbr"),
+                    PathValue(new object[] { "video", "encoder_config", "filler_data" }, true),
                 }));
                 return true;
             }
@@ -421,6 +423,9 @@ namespace PocketXr
                         res["Scale"] = 1.0;
                     }
                     video["preferred_fps"] = 60.0;
+                    var encoder = (Dictionary<string, object>)video["encoder_config"];
+                    ((Dictionary<string, object>)encoder["rate_control_mode"])["variant"] = "Cbr";
+                    encoder["filler_data"] = true;
                     changed = true;
                 }
                 if (!string.IsNullOrEmpty(phoneAlvrName))
@@ -468,8 +473,21 @@ namespace PocketXr
             catch { return false; }
         }
 
+        /**
+         * Constant bitrate with filler data on, or the picture freezes in the glasses: on an AMD card (AMF, RX 9070 XT,
+         * HEVC and AV1 alike) a still or plain picture, such as SteamVR's ceiling, made the encoder send near-empty frames
+         * for seconds after the picture changed again; the phone kept showing the last frame stuck to the head while the
+         * PC's audio went on. Filler data keeps every frame at the full bitrate and ended the freezes (5 December 2026).
+         */
         static bool VideoIsRight(Dictionary<string, object> video)
         {
+            try
+            {
+                var encoder = (Dictionary<string, object>)video["encoder_config"];
+                if ((string)((Dictionary<string, object>)encoder["rate_control_mode"])["variant"] != "Cbr") return false;
+                if (!(encoder["filler_data"] is bool && (bool)encoder["filler_data"])) return false;
+            }
+            catch { return false; }
             foreach (var key in new[] { "transcoding_view_resolution", "emulated_headset_view_resolution" })
             {
                 var res = (Dictionary<string, object>)video[key];

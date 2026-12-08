@@ -79,6 +79,7 @@
     <string name="pc_screen_trouble_permission">Apollo is blocking this phone. On the PC, open %1$s, go to Clients, and turn on Launch apps, Mouse and Keyboard for this phone. Then tap Connect.</string>
     <string name="pc_screen_trouble_unpaired">The PC no longer knows this phone. Tap your PC below to pair again.</string>
     <string name="pc_screen_connect">Connect</string>
+    <string name="pc_screen_stop_connecting">Stop and show settings</string>
     <string name="pc_screen_enter_pin">Enter PIN %1$s on the PC, in Sunshine\'s or Apollo\'s web page (PIN tab). Apollo: then give this device the Launch apps, mouse and keyboard permissions there.</string>
     <string name="pc_screen_paired_with">Paired with %1$s. Connect to stream its screen.</string>
     <string name="pc_screen_pair_failed">Pairing failed: %1$s</string>

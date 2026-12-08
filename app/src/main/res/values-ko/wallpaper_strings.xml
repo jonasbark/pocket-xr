@@ -11,6 +11,7 @@
     <string name="wallpaper_picture">내 사진</string>
     <string name="wallpaper_brightness">밝기: %1$d %%</string>
     <string name="wallpaper_picture_width">사진 너비: %1$d°</string>
+    <string name="wallpaper_turn">회전: %1$d°</string>
     <string name="wallpaper_picture_help">360° 파노라마(너비가 높이의 두 배)는 사방을 둘러쌉니다. 그 밖의 사진은 앞쪽의 큰 화면이 되고, 사진의 색이 주변을 비춥니다.</string>
     <string name="wallpaper_choose">사진 선택</string>
     <string name="wallpaper_change">다른 사진 선택</string>

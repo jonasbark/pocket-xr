@@ -71,6 +71,25 @@ object Wallpaper {
 
     fun pictureDeg(deg: Int): Int = deg.coerceIn(MIN_PICTURE_DEG, MAX_PICTURE_DEG)
 
+    /**
+     * Unreleased (Crr66: a cinema panorama whose middle was the room's left wall): the wallpaper turned around you by this
+     * many degrees, so another part of it is in front. Positive brings what was on your right to the front.
+     */
+    const val MIN_TURN_DEG = -180
+    const val MAX_TURN_DEG = 180
+
+    fun turnDeg(deg: Int): Int = deg.coerceIn(MIN_TURN_DEG, MAX_TURN_DEG)
+
+    /**
+     * What turns the wallpaper by [deg] ([turnDeg]): the view times this looks at the wallpaper turned, so a direction
+     * [deg] degrees to the right of ahead is seen ahead. Null for no turn.
+     */
+    fun turn(deg: Int): Mat4? {
+        val d = turnDeg(deg)
+        if (d == 0) return null
+        return Mat4.rotation(Quat.axisAngle(Vec3(0f, 1f, 0f), Math.toRadians(d.toDouble()).toFloat()))
+    }
+
     /** A picture whose width is twice its height, within this, is a 360 by 180 degree panorama. */
     private const val PANORAMA_MIN = 1.9f
     private const val PANORAMA_MAX = 2.1f
@@ -106,6 +125,8 @@ object Wallpaper {
         val scene: Scene = Scene.NONE,
         val brightness: Int = DEFAULT_BRIGHTNESS,
         val pictureDeg: Int = DEFAULT_PICTURE_DEG,
+        /** Unreleased: how far the wallpaper is turned ([turnDeg]); 0 keeps it as it was. */
+        val turnDeg: Int = 0,
     ) {
         val on: Boolean get() = scene != Scene.NONE
     }
@@ -114,9 +135,11 @@ object Wallpaper {
     fun line(s: Settings, picture: String? = null): String = when (s.scene) {
         Scene.NONE -> "wallpaper: none (the room through the glasses)"
         Scene.PICTURE -> "wallpaper: your picture (${picture ?: "none chosen"}), brightness ${s.brightness} %" +
-            if (picture?.contains("panorama") == true) "" else ", ${s.pictureDeg} degrees wide"
-        else -> "wallpaper: ${s.scene.key}, painted by Pocket XR, brightness ${s.brightness} %"
+            (if (picture?.contains("panorama") == true) "" else ", ${s.pictureDeg} degrees wide") + turnLine(s)
+        else -> "wallpaper: ${s.scene.key}, painted by Pocket XR, brightness ${s.brightness} %" + turnLine(s)
     }
+
+    private fun turnLine(s: Settings): String = if (s.turnDeg == 0) "" else ", turned ${s.turnDeg} degrees"
 
     /**
      * Paints the scenes. Every pixel is a direction (x right, y up, z back, as the Space's own), so a scene has no seam

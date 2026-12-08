@@ -101,6 +101,7 @@ fun PhoneScreen(
     onGlassesCheck: () -> Unit = {},
     onOpenTour: () -> Unit = {},
     onOpenPcScreens: () -> Unit = {},
+    onOpenWallpaper: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(message) {
@@ -137,6 +138,10 @@ fun PhoneScreen(
         com.hayeco.flipspaces.core.spatial.SteadyMode.sixDofOn(glassesModel, com.hayeco.flipspaces.core.spatial.XrealEye.seen(glassesModel, com.hayeco.flipspaces.spatial.GlassesUsbList.read(context)))
     }
     val sixDofByUser = !com.hayeco.flipspaces.core.spatial.SteadyMode.appAnchor(glassesModel)
+    // 1.6.70: whether to show [DesktopModeOffCard] this visit (it stays once shown, to say what came of turning off).
+    val desktopModeCard = remember {
+        !com.hayeco.flipspaces.platform.WindowingProbe.dexInstalled(context) && com.hayeco.flipspaces.platform.WindowingProbe.desktopModeOn(context)
+    }
     // Steady mode's Screen gap (a user on Windows asked for it), for the glasses that get Steady mode.
     val steadyGlasses = com.hayeco.flipspaces.core.spatial.SteadyMode.offeredOn(glassesModel)
     var steadyGap by remember { mutableStateOf(com.hayeco.flipspaces.spatial.SpaceStore(context).steadyScreenGap) }
@@ -209,6 +214,9 @@ fun PhoneScreen(
             if (hosting?.mode == ContentMode.MIRROR) {
                 item { MirrorCard(hosting, settingsTarget, onOpenSettings, onRetry) }
             }
+            // 1.6.70 (an XREAL 1S on a Beam Pro lost the Beam Pro's own casting after Turn on with Shizuku): while desktop
+            // mode on external displays is on, a phone without DeX says so here, with a way to turn it off.
+            if (desktopModeCard) item { DesktopModeOffCard(context) }
             item { SectionTitle(stringResource(R.string.home_settings)) }
             item {
                 GlassCard {
@@ -217,6 +225,10 @@ fun PhoneScreen(
                     // settings are, instead of repeating the Open trackpad button.
                     // 1.5.0: the tour first, where someone looking for help looks.
                     NavRow(stringResource(R.string.tour_row), stringResource(R.string.tour_row_detail), onOpenTour)
+                    RowDivider()
+                    // 1.6.75 (Mike: wallpapers far easier to find): second, under the tour, rather than a card deep in
+                    // Spatial windows.
+                    NavRow(stringResource(R.string.wallpaper_title), stringResource(R.string.find_wallpaper_detail), onOpenWallpaper)
                     RowDivider()
                     // Unreleased (Woodboah): PC screens without glasses, and on an Android XR device its home.
                     NavRow(stringResource(R.string.home_pc_screens), stringResource(R.string.home_pc_screens_detail), onOpenPcScreens)
@@ -545,6 +557,8 @@ private fun ShizukuDesktopRow(context: android.content.Context) {
     var busy by remember { mutableStateOf(false) }
     var said by remember { mutableStateOf<String?>(null) }
     Text(stringResource(R.string.home_desktop_shizuku_note), style = MaterialTheme.typography.bodySmall)
+    // 1.6.70: said before the button, since the settings stay on through restarts.
+    Text(stringResource(R.string.home_desktop_shizuku_casting), style = MaterialTheme.typography.bodySmall)
     Button(
         enabled = !busy,
         onClick = {
@@ -570,7 +584,52 @@ private fun ShizukuDesktopRow(context: android.content.Context) {
     said?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 }
 
-/** 0.5.101: the update check's line: what the last check found and when, or that it is off. */
+/**
+ * 1.6.70: shown on a phone without DeX while desktop mode on external displays is on (Turn on with Shizuku, Developer
+ * options or adb). That mode stays on through restarts and stops the phone's own casting to the glasses, as on a Beam
+ * Pro; Turn off puts it and the other two settings back through Shizuku ([com.hayeco.flipspaces.platform.DesktopModeSetter.turnOff]).
+ * Stays after turning off, to say what came of it.
+ */
+@Composable
+private fun DesktopModeOffCard(context: android.content.Context) {
+    var on by remember { mutableStateOf(com.hayeco.flipspaces.platform.WindowingProbe.desktopModeOn(context)) }
+    var busy by remember { mutableStateOf(false) }
+    var said by remember { mutableStateOf<String?>(null) }
+    GlassCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (on) {
+                Text(stringResource(R.string.home_desktop_mode_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.home_desktop_mode_on), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(
+                    enabled = !busy,
+                    onClick = {
+                        busy = true
+                        said = context.getString(R.string.home_desktop_mode_working)
+                        val main = android.os.Handler(android.os.Looper.getMainLooper())
+                        Thread {
+                            val result = com.hayeco.flipspaces.platform.DesktopModeSetter.turnOff(context.applicationContext)
+                            val text = when (result) {
+                                com.hayeco.flipspaces.platform.DesktopModeSetter.Result.NoShizuku -> context.getString(R.string.home_desktop_shizuku_not_running)
+                                com.hayeco.flipspaces.platform.DesktopModeSetter.Result.NeedsPermission -> context.getString(R.string.home_desktop_shizuku_permission)
+                                com.hayeco.flipspaces.platform.DesktopModeSetter.Result.AlreadyOn,
+                                is com.hayeco.flipspaces.platform.DesktopModeSetter.Result.TurnedOn -> context.getString(R.string.home_desktop_mode_off_done)
+                                is com.hayeco.flipspaces.platform.DesktopModeSetter.Result.Failed -> context.getString(R.string.home_desktop_shizuku_failed, result.why)
+                            }
+                            main.post {
+                                said = text
+                                busy = false
+                                on = com.hayeco.flipspaces.platform.WindowingProbe.desktopModeOn(context)
+                            }
+                        }.start()
+                    },
+                ) { Text(stringResource(R.string.home_desktop_mode_off_button)) }
+            }
+            said?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+    }
+}
+
+/** 0.5.101: the update check's line:what the last check found and when, or that it is off. */
 private fun updateLine(context: android.content.Context, on: Boolean, status: com.hayeco.flipspaces.UpdateChecker.Status?): String {
     if (!on) return context.getString(R.string.home_update_off)
     val s = status ?: return context.getString(R.string.home_update_every_12h)

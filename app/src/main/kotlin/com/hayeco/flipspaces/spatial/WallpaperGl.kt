@@ -76,13 +76,14 @@ class WallpaperGl {
      * One eye's wallpaper, before its windows. [projection] is the eye's (cropped as it is placed), [view] and
      * [viewBottom] the head's at the top and bottom row (null: one pose for the whole eye).
      */
-    fun draw(projection: Mat4, view: Mat4, viewBottom: Mat4?) {
+    fun draw(projection: Mat4, view: Mat4, viewBottom: Mat4?, turn: Mat4? = null) {
         val loaded = WallpaperLoader.loaded
         if (loaded !== shown) upload(loaded)
         val l = shown ?: return
         if (l is WallpaperLoader.Loaded.None || texture == 0) return
-        val top = projection * turnOnly(view)
-        val bottom = viewBottom?.let { projection * turnOnly(it) }
+        // Unreleased (Crr66): the wallpaper turned around you ([Wallpaper.turn]).
+        val top = projection * turnOnly(view).let { if (turn == null) it else it * turn }
+        val bottom = viewBottom?.let { b -> projection * turnOnly(b).let { if (turn == null) it else it * turn } }
         GLES30.glUseProgram(sky)
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, texture)

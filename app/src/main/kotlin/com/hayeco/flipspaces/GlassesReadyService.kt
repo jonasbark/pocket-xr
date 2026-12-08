@@ -34,6 +34,16 @@ class GlassesReadyService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // Unreleased (the Beam Pro tester): "Open on the glasses when plugged in" turned off since this start was asked
+        // for, or a sticky restart: the service goes, and its notification with it. startForeground first, since a start
+        // through startForegroundService that never calls it is a crash.
+        if (!com.hayeco.flipspaces.core.OpenOnPlugIn.readyServiceKeeps(openOnPlugIn(this))) {
+            runCatching { startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE) }
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            Log.i(TAG, "glasses ready service stopped: Open on the glasses when plugged in is off")
+            stopSelf()
+            return START_NOT_STICKY
+        }
         try {
             startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
             Log.i(TAG, "glasses ready service in the foreground; display events reach the plug-in watcher")
@@ -57,7 +67,14 @@ class GlassesReadyService : Service() {
                 enableVibration(false)
             },
         )
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        // Unreleased (Google Play on 1.5.2, 1.6.0 and 1.6.70: "restricted foreground service types" from BOOT_COMPLETED,
+        // at HandTrackingService.onStartCommand): this service starts at boot, and its tap used to name MainActivity,
+        // whose screens can start the camera service. That only ever happens with a Pocket XR screen showing
+        // (HandTrackingService.start), but Play traces the link. Tapping now opens Pocket XR the way its home screen icon
+        // does, through Android's launch intent (MainActivity, the only launcher screen), which names no screen here.
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+            ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
+        val open = PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(GlassesReady.NOTIFICATION_TEXT)
@@ -84,6 +101,24 @@ class GlassesReadyService : Service() {
         /** Starts the service; from the background Android may refuse ([GlassesReady.mayBeRefused]), which is logged. */
         private var xrSkipLogged = false
 
+        /** "Open on the glasses when plugged in" ([com.hayeco.flipspaces.core.OpenOnPlugIn]), on by default. */
+        fun openOnPlugIn(context: Context): Boolean = com.hayeco.flipspaces.spatial.SpaceStore(context).openOnPlugIn
+
+        /**
+         * The switch was chosen from the Menu: on starts the service (a Pocket XR screen is in front, so Android allows
+         * it); off stops it, which takes its notification away.
+         */
+        fun openOnPlugInChosen(context: Context, on: Boolean) {
+            com.hayeco.flipspaces.spatial.SpaceStore(context).openOnPlugIn = on
+            Log.i(TAG, com.hayeco.flipspaces.core.OpenOnPlugIn.chosenLine(on))
+            if (on) {
+                start(context, GlassesReady.From.PHONE_SCREEN)
+            } else {
+                runCatching { context.stopService(Intent(context, GlassesReadyService::class.java)) }
+                runCatching { context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) }
+            }
+        }
+
         fun start(context: Context, from: GlassesReady.From) {
             // Unreleased (Mike's Aura puck, 29 Nov 2026): on Android XR the system owns the glasses' display (display 2,
             // "HDMI Screen", XREAL 1 Ultra, 3840x1200), and Pocket XR's plug-in watcher took it for plugged-in glasses.
@@ -91,6 +126,17 @@ class GlassesReadyService : Service() {
             if (XrHomeActivity.isAndroidXr(context)) {
                 if (!xrSkipLogged) Log.i(TAG, "glasses ready service not started (${from.name}): Android XR owns the glasses here")
                 xrSkipLogged = true
+                return
+            }
+            AppExit.cleared(context, from)
+            // Unreleased (the Beam Pro tester): with "Open on the glasses when plugged in" off, it never runs.
+            val on = openOnPlugIn(context)
+            if (!com.hayeco.flipspaces.core.OpenOnPlugIn.readyServiceStarts(on, exited = false, from = from)) {
+                Log.i(TAG, com.hayeco.flipspaces.core.OpenOnPlugIn.notStartedLine(from))
+                return
+            }
+            if (!com.hayeco.flipspaces.core.AfterExit.readyServiceStarts(AppExit.exited, from)) {
+                Log.i(TAG, "glasses ready service not started (${from.name}): Pocket XR was exited; it starts when Pocket XR is opened again or the phone restarts")
                 return
             }
             try {

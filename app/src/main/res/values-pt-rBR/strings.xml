@@ -860,6 +860,12 @@
     <string name="home_desktop_shizuku_not_running">O Shizuku não está em execução. Abra o Shizuku, inicie-o e tente de novo.</string>
     <string name="home_desktop_shizuku_permission">Permita o Pocket XR no pedido do Shizuku e tente de novo.</string>
     <string name="home_desktop_shizuku_failed">Não foi possível mudar as configurações: %1$s</string>
+    <string name="home_desktop_shizuku_casting">Enquanto estiverem ativadas, a transmissão do próprio celular para os óculos para de funcionar, mesmo depois de reiniciar. Você pode desativá-las aqui.</string>
+    <string name="home_desktop_mode_title">O modo desktop dos óculos está ativado</string>
+    <string name="home_desktop_mode_on">Os apps podem abrir nos óculos, mas a transmissão do próprio celular para os óculos e seus modos ficam desativados até você desativar isto. Precisa do Shizuku.</string>
+    <string name="home_desktop_mode_working">Desativando</string>
+    <string name="home_desktop_mode_off_button">Desativar com o Shizuku</string>
+    <string name="home_desktop_mode_off_done">Desativado. Reinicie o celular e conecte os óculos. Eles voltam a copiar a tela do celular.</string>
     <string name="core_display_type_unknown">tipo desconhecido</string>
     <string name="core_display_type_internal">integrada</string>
     <string name="core_display_type_external">externa com fio (USB-C DisplayPort ou HDMI)</string>
@@ -873,6 +879,8 @@
     <string name="core_display_kind_type">%1$s, %2$s (%3$s)</string>
     <string name="core_display_summary">%1$s, %2$dx%3$d a %4$d Hz (tela %5$d)</string>
     <string name="core_glasses_ready_notification">O Pocket XR está pronto para seus óculos</string>
+    <string name="core_open_on_plug_in">Abrir nos óculos ao conectar</string>
+    <string name="core_open_on_plug_in_subtitle">Desligado: o Pocket XR fica fechado quando você conecta os óculos, que mostram o celular ou o modo de óculos dele. Abra quando quiser.</string>
     <string name="core_shizuku_not_installed">O Shizuku não está instalado</string>
     <string name="core_shizuku_not_running">O Shizuku está instalado, mas não está rodando</string>
     <string name="core_shizuku_no_permission">O Shizuku está rodando, mas o Pocket XR ainda não foi permitido</string>

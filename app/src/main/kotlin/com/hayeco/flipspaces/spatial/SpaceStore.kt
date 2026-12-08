@@ -106,7 +106,7 @@ class SpaceStore(context: Context) {
         e.remove(KEY_VIEW).remove(KEY_IPD).remove(KEY_HANDS_STEER).remove(KEY_PLAIN_DISPLAY)
             .remove(KEY_SEE_THROUGH).remove(KEY_DEX_FULL_SCREEN).remove(KEY_WINDOW_GLOW)
             .remove(KEY_WINDOW_GLOW_COLOR).remove(KEY_READABILITY)
-            .remove(KEY_WALLPAPER).remove(KEY_WALLPAPER_BRIGHTNESS).remove(KEY_WALLPAPER_PICTURE_DEG).apply()
+            .remove(KEY_WALLPAPER).remove(KEY_WALLPAPER_BRIGHTNESS).remove(KEY_WALLPAPER_PICTURE_DEG).remove(KEY_WALLPAPER_TURN_DEG).apply()
     }
 
     // 0.5.36 (Mike: Further/Closer and Curve should act on the selected window only): the wraparound is retired, so a
@@ -156,6 +156,7 @@ class SpaceStore(context: Context) {
         staticGyroBias = back(static)
         wornGyroBias = back(worn)
         gyroBias = back(old)
+        settledGyroBias = back(settledGyroBias)
         prefs.edit().remove(perModel(KEY_AXES)).remove(perModel(KEY_AXES_GRAVITY)).apply()
         fun show(v: com.hayeco.flipspaces.core.spatial.Vec3?) = v?.let { "%.5f, %.5f, %.5f".format(java.util.Locale.ROOT, it.x, it.y, it.z) } ?: "none"
         return "head axes: the ${model.label}'s older gravity check pick (${pick?.label ?: "unknown"}) dropped; saved static bias ${show(static)} " +
@@ -178,6 +179,7 @@ class SpaceStore(context: Context) {
         staticGyroBias = null
         wornGyroBias = null
         gyroBias = null
+        settledGyroBias = null
         return "head axes: the RayNeo's saved gyro biases forgotten (saved in older axes or with the GT's gyro unturned); learnt again when still"
     }
 
@@ -198,6 +200,7 @@ class SpaceStore(context: Context) {
         staticGyroBias = carry(staticGyroBias)
         wornGyroBias = carry(wornGyroBias)
         gyroBias = carry(gyroBias)
+        settledGyroBias = carry(settledGyroBias)
         return "head axes: the RayNeo's saved gyro biases carried from the GT's layout (${old.label}) to its own (${own.label})"
     }
 
@@ -320,9 +323,10 @@ class SpaceStore(context: Context) {
             com.hayeco.flipspaces.core.spatial.Wallpaper.Scene.of(prefs.getString(KEY_WALLPAPER, null)),
             com.hayeco.flipspaces.core.spatial.Wallpaper.brightness(prefs.getInt(KEY_WALLPAPER_BRIGHTNESS, com.hayeco.flipspaces.core.spatial.Wallpaper.DEFAULT_BRIGHTNESS)),
             com.hayeco.flipspaces.core.spatial.Wallpaper.pictureDeg(prefs.getInt(KEY_WALLPAPER_PICTURE_DEG, com.hayeco.flipspaces.core.spatial.Wallpaper.DEFAULT_PICTURE_DEG)),
+            com.hayeco.flipspaces.core.spatial.Wallpaper.turnDeg(prefs.getInt(KEY_WALLPAPER_TURN_DEG, 0)),
         )
         set(value) = prefs.edit().putString(KEY_WALLPAPER, value.scene.key).putInt(KEY_WALLPAPER_BRIGHTNESS, value.brightness)
-            .putInt(KEY_WALLPAPER_PICTURE_DEG, value.pictureDeg).apply()
+            .putInt(KEY_WALLPAPER_PICTURE_DEG, value.pictureDeg).putInt(KEY_WALLPAPER_TURN_DEG, value.turnDeg).apply()
 
     /**
      * 0.5.9: press DeX's own full screen button on the Space's window, hiding the taskbar and the title bar. 0.5.101 (Mike's
@@ -379,6 +383,14 @@ class SpaceStore(context: Context) {
     var wornGyroBias: com.hayeco.flipspaces.core.spatial.Vec3?
         get() = vec(perModel(KEY_GYRO_BIAS_WORN))
         set(value) = putVec(perModel(KEY_GYRO_BIAS_WORN), value)
+
+    /**
+     * 1.6.65: a worn bias that settled while no static bias was known
+     * ([com.hayeco.flipspaces.core.spatial.BiasSavePolicy.settled]), the next session's start until a static one is measured.
+     */
+    var settledGyroBias: com.hayeco.flipspaces.core.spatial.Vec3?
+        get() = vec(perModel(KEY_GYRO_BIAS_SETTLED))
+        set(value) = putVec(perModel(KEY_GYRO_BIAS_SETTLED), value)
 
     private fun vec(key: String): com.hayeco.flipspaces.core.spatial.Vec3? =
         prefs.getString(key, null)?.split(',')?.mapNotNull { it.toFloatOrNull() }?.takeIf { it.size == 3 && it.all { v -> v.isFinite() } }
@@ -773,6 +785,14 @@ class SpaceStore(context: Context) {
         get() = prefs.getBoolean(KEY_TRACKPAD_KEEPS_SCREEN_ON, true)
         set(value) = prefs.edit().putBoolean(KEY_TRACKPAD_KEEPS_SCREEN_ON, value).apply()
 
+    /**
+     * Unreleased (the Beam Pro tester): "Open on the glasses when plugged in" ([com.hayeco.flipspaces.core.OpenOnPlugIn]),
+     * on by default. Off, the glasses ready service never runs and a plug-in opens nothing.
+     */
+    var openOnPlugIn: Boolean
+        get() = prefs.getBoolean(com.hayeco.flipspaces.core.OpenOnPlugIn.KEY, com.hayeco.flipspaces.core.OpenOnPlugIn.DEFAULT)
+        set(value) = prefs.edit().putBoolean(com.hayeco.flipspaces.core.OpenOnPlugIn.KEY, value).apply()
+
     /** 0.5.54: "Glasses set the frame clock (test)" ([GlassesPacesetter]); off by default until it is tried in full SBS. */
     var glassesSetFrameClock: Boolean
         get() = prefs.getBoolean(KEY_GLASSES_SET_FRAME_CLOCK, false)
@@ -931,6 +951,7 @@ class SpaceStore(context: Context) {
         private const val KEY_GLASSES = "glasses_id"
         private const val KEY_CALIBRATED_FOR = "display_delay_calibrated_for"
         private const val KEY_GYRO_BIAS = "head_gyro_bias"
+        private const val KEY_GYRO_BIAS_SETTLED = "head_gyro_bias_settled"
         private const val KEY_DELAY_RUNS = "display_delay_runs"
         private const val KEY_DELAY_CALIBRATED = "display_delay_calibrated"
         private const val KEY_LATE_DRAW = "late_draw"
@@ -968,5 +989,6 @@ class SpaceStore(context: Context) {
         private const val KEY_WALLPAPER = "wallpaper"
         private const val KEY_WALLPAPER_BRIGHTNESS = "wallpaper_brightness"
         private const val KEY_WALLPAPER_PICTURE_DEG = "wallpaper_picture_deg"
+        private const val KEY_WALLPAPER_TURN_DEG = "wallpaper_turn_deg"
     }
 }

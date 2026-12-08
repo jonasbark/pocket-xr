@@ -544,20 +544,40 @@ object HeadTracker {
      */
     /** 1.6.12: taps on the glasses ([GlassesTaps]), read on the head reader's thread; set from [SpaceStore.glassesTaps]. */
     @Volatile var glassesTaps = false
-    // 1.6.17: every jolt logged, with why it did or didn't count.
-    private val taps = com.hayeco.flipspaces.core.spatial.GlassesTaps { Log.i(TAG, it) }
+    // 1.6.17: every jolt logged, with why it did or didn't count. Bridge test 5 (Crr66): a fast left-right head shake
+    // recenters too, while taps are on. 1.6.64: both read together in core ([GlassesGestures]).
+    private val gestures = com.hayeco.flipspaces.core.spatial.GlassesGestures { Log.i(TAG, it) }
 
     /** 1.6.17: Tap sensitivity, percent (25 to 300); 100 is the Deck's tuned values. */
     fun setTapSensitivity(context: Context, percent: Int) {
         SpaceStore(context).tapSensitivity = percent
-        taps.sensitivity = percent
-        Log.i(TAG, "tap sensitivity ${taps.sensitivity} %")
+        gestures.sensitivity = percent
+        val shake = gestures.shake
+        Log.i(TAG, "tap sensitivity ${gestures.sensitivity} %% (a head shake needs four swings past %.0f deg/s within %.1f s, or three past %.0f deg/s)".format(java.util.Locale.ROOT, Math.toDegrees(shake.swingRad), shake.windowS, Math.toDegrees(shake.hardRad)))
     }
 
     fun setGlassesTaps(context: Context, on: Boolean) {
         SpaceStore(context).glassesTaps = on
         glassesTaps = on
         Log.i(TAG, "taps on the glasses ${if (on) "on: two recentre, three open or close the launcher" else "off"}")
+    }
+
+    /** 1.6.73: the stream whose missing accelerometer was last said, so it is said once a stream. */
+    @Volatile private var saidNoTapsFor: ImuReportSource? = null
+
+    /**
+     * 1.6.73 (a tester, VITURE Pro XR on a Galaxy S23 Ultra: "Tapping the glasses to recenter the view doesn't seem to
+     * work"): first generation VITURE glasses read directly send a finished head pose, no accelerometer
+     * ([com.hayeco.flipspaces.core.spatial.VitureGen1Protocol]), so a tap's jolt never reaches [GlassesTaps]. Only the
+     * head shake is read then ([com.hayeco.flipspaces.core.spatial.GlassesGestures.tapsReadable]), and the glasses say
+     * so once a stream. Head reader thread.
+     */
+    private fun tapsUnreadable(source: ImuReportSource, label: String) {
+        gestures.tapsReadable = source.measuresAccel
+        if (source.measuresAccel || saidNoTapsFor === source) return
+        saidNoTapsFor = source
+        Log.i(TAG, "taps on the glasses: $label sends a head pose without its accelerometer, so taps cannot be read; a quick left and right head shake still recenters, and the Pocket XR Glasses Bridge reads taps")
+        GlassesNotice.post(FlipSpacesApp.text(R.string.head_taps_need_bridge), 10_000L)
     }
 
     private fun tapped(n: Int) {
@@ -643,6 +663,10 @@ object HeadTracker {
     private var savedBiasEvents = 0
     private var savedWornMinutes = 0
 
+    /** 1.6.65: the worn bias a minute ago, and when, for BiasSavePolicy.settled. */
+    private var settledCheck: com.hayeco.flipspaces.core.spatial.Vec3? = null
+    private var settledCheckMs = 0L
+
     /**
      * 0.5.11: one line on how the anchor is held, for the device check: no smoothing or dead zone on
      * the pose, the static detector's verdict, the bias and how often it moved.
@@ -666,6 +690,9 @@ object HeadTracker {
         headReaderTid = android.os.Process.myTid()
         val fusion = HeadFusion(settings)
         frameRef = FrameRef(frameRef.epoch + 1, Quat.IDENTITY)
+        // 1.6.65: a new session's settled check starts from nothing.
+        settledCheck = null
+        settledCheckMs = SystemClock.elapsedRealtime()
         // 0.5.11: the bias learned in an earlier session, so start up does not have to learn it.
         // 0.5.15: the last static measurement (and a worn bias saved near it); 0.5.14's key held
         // the worn bias it saved while walking, so it is not used.
@@ -691,6 +718,13 @@ object HeadTracker {
                     settings.wornYawAnchorMax, settings.wornYawAnchorGrown, settings.wornYawAgreeCount,
                 ))
             }
+        } else if (store.settledGyroBias != null) {
+            // 1.6.65: a worn bias that settled in an earlier session, with no static one known (glasses never left still).
+            val seed = store.settledGyroBias!!
+            fusion.seedBias(seed, null)
+            Log.i(TAG, "head fusion: gyro bias from the last session %.5f, %.5f, %.5f rad/s (worn, settled; no static bias saved yet); the rested yaw windows go on checking it".format(
+                java.util.Locale.ROOT, seed.x, seed.y, seed.z,
+            ))
         } else {
             // 0.5.16: 0.5.14's key is offered, and taken (its yaw part with
             // it) once the x and z learned worn this session confirm it; a walked one never is.
@@ -725,7 +759,7 @@ object HeadTracker {
             // glasses have no USB network. With the experimental reader on, their HID is read; otherwise the status says
             // plainly that they are not supported yet, and nothing is opened on them.
             glassesTaps = SpaceStore(context).glassesTaps
-            taps.sensitivity = SpaceStore(context).tapSensitivity
+            gestures.sensitivity = SpaceStore(context).tapSensitivity
             // 1.6.21: RayNeo glasses (USB 1BBB:AF50, the Air 4 Pro and Air 3S Pro) read the same way as VITURE's, with
             // their own reader ([RayNeoLink]); there is no switch for them, it is their only head tracking.
             val rayneo = RayNeoLink.find(context)
@@ -735,6 +769,12 @@ object HeadTracker {
                 continue
             }
             val viture = VitureImuLink.find(context)
+            // 1.6.42: with the Pocket XR Glasses Bridge installed, VITURE glasses are read through it (VITURE's own SDK, in
+            // a separate app: GlassesBridgeLink), whatever the experimental reader's switch says; the Luma Ultra not yet.
+            if (viture != null && GlassesBridgeLink.takes(context, viture.productId)) {
+                if (!streamBridge(viture, context, fusion, backoff)) return
+                continue
+            }
             val vitureOn = SpaceStore(context).vitureHeadTracking
             synchronized(vitureReconnect) { vitureReconnect.setEnabled(vitureOn) }
             if (viture != null) {
@@ -1117,6 +1157,49 @@ object HeadTracker {
         return waitFor(delay, print, context)
     }
 
+    /**
+     * 1.6.42: VITURE glasses through the Pocket XR Glasses Bridge ([GlassesBridgeLink]). The bridge asks for USB access
+     * itself and says, word for word, why it cannot start; Pocket XR shows that and tries again with the backoff. Its
+     * samples go into the same [stream] as every reader's, with the VITURE axis switches.
+     */
+    private fun streamBridge(device: android.hardware.usb.UsbDevice, context: Context, fusion: HeadFusion, backoff: HeadRetryBackoff): Boolean {
+        val name = VitureImuLink.glassesName(device)
+        val print = GlassesNetwork.scan(context).fingerprint
+        val link = try {
+            GlassesBridgeLink.open(context, SpaceStore(context).vitureAxes, READ_TIMEOUT_MS)
+        } catch (e: Exception) {
+            if (Thread.currentThread().isInterrupted) return false
+            val error = e.message ?: e.javaClass.simpleName
+            val delay = backoff.nextDelayMs()
+            report(HeadTrackingStatus.UsbFailed(name, error))
+            _attempts.value = listOf("$name through the Pocket XR Glasses Bridge: $error")
+            Log.w(TAG, "head tracking: $name through the Pocket XR Glasses Bridge did not start: $error; next try in ${delay / 1000} s")
+            return waitFor(delay, print, context)
+        }
+        synchronized(vitureReconnect) { vitureLink = link }
+        _attempts.value = listOf("${link.label}: ${link.startLine}")
+        _route.value = link.label
+        sourceLine = link.label
+        Log.i(TAG, "head tracking route: ${link.label}; ${link.axes.line()}")
+        val opened = SystemClock.elapsedRealtime()
+        val streamed = try {
+            stream(link, link.label, fusion)
+        } finally {
+            synchronized(vitureReconnect) { if (vitureLink === link) vitureLink = null }
+            link.close()
+            sourceLine = null
+            _route.value = null
+        }
+        Log.i(TAG, "head tracking through the bridge ended after ${(SystemClock.elapsedRealtime() - opened) / 1000.0} s: ${_status.value.summary}; ${link.clockLine}")
+        if (Thread.currentThread().isInterrupted) return false
+        if (streamed) backoff.reset()
+        val delay = backoff.nextDelayMs()
+        val why = if (streamed) FlipSpacesApp.text(R.string.head_stream_stopped) else link.noReportsHint
+        _answer.value = why
+        report(HeadTrackingStatus.RetryLater(why, (delay / 1000).toInt()))
+        return waitFor(delay, print, context)
+    }
+
     // ---- 1.1.12: the once a second PocketXR-Tracking line ----
 
     private const val TRACK_TAG = "PocketXR-Tracking"
@@ -1443,12 +1526,15 @@ object HeadTracker {
                 // [HeadView.isUsable] (usable made a normalized Quat that was thrown away, twice a sample).
                 fused.clear()
                 val tapsOn = glassesTaps
+                if (tapsOn) tapsUnreadable(source, label)
                 for (ri in 0 until reports.size) {
                     val r = reports[ri]
                     if (r.type != ImuReportType.IMU) continue
                     fusion.update(r)?.let { fused += it }
                     if (tapsOn) {
-                        val n = taps.feed(r.timestampNs / 1e9, r.gyro, r.accel)
+                        // Bridge test 5: a fast head shake recenters, as two taps do. Bridge test 6: a shake's own
+                        // jolts are not taps ([GlassesGestures]).
+                        val n = gestures.feed(r.timestampNs / 1e9, r.gyro, r.accel)
                         if (n != 0) tapped(n)
                     }
                 }
@@ -1578,6 +1664,16 @@ object HeadTracker {
                                 s.wornGyroBias = save.worn
                             }
                             Log.i(TAG, save.line)
+                        }
+                        if (nowChain - settledCheckMs >= 60_000L) {
+                            BiasSavePolicy.settled(fusion.gyroBias, settledCheck, fusion.staticBias, fusion.wornYawUpdates)?.let { b ->
+                                appContext?.let { c -> SpaceStore(c).settledGyroBias = b }
+                                Log.i(TAG, "gyro bias: worn bias %.5f, %.5f, %.5f settled (%d yaw updates, moved at most %.4f rad/s in the last minute): saved as the next session's start, as no static bias is known".format(
+                                    java.util.Locale.ROOT, b.x, b.y, b.z, fusion.wornYawUpdates, BiasSavePolicy.SETTLED_MOVE,
+                                ))
+                            }
+                            settledCheck = fusion.gyroBias
+                            settledCheckMs = nowChain
                         }
                     }
                 }

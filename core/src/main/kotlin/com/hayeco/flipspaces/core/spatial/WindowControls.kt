@@ -71,6 +71,12 @@ object WindowControls {
 
         /** 0.5.37 (Mike: an Immersive button next to the two under a window): [ImmersiveMode], one space left of Wide view. */
         IMMERSIVE(PanelZone.IMMERSIVE),
+
+        /**
+         * Bridge test 10 (Crr66: "can I somehow switch to Fullscreen, like netflix does it?"): the window's app full screen
+         * on the glasses' own display, as an app that protects its video opens, one space right of Fit video. App windows only.
+         */
+        FULL_SCREEN(PanelZone.FULL_SCREEN),
     }
 
     /** One control's place: [u0]..[u1] across the body, [v0]..[v1] down it (negative: above), and whether it is round. */
@@ -133,6 +139,9 @@ object WindowControls {
             // 0.5.37: Immersive, one space to Wide view's left.
             val i1 = 0.5f - across(h) / 2f - across(space)
             places += Place(Control.IMMERSIVE, i1 - across(h), i1, b0, b0 + h / bodyH, round = true)
+            // Bridge test 10: Full screen, one space to Fit video's right.
+            val s0 = f0 + across(h) + across(space)
+            places += Place(Control.FULL_SCREEN, s0, s0 + across(h), b0, b0 + h / bodyH, round = true)
         }
         return Layout(h, gap, space, places)
     }
@@ -151,7 +160,7 @@ object WindowControls {
     private val CAPSULE_GROUPS = listOf(
         listOf(Control.BACK),
         listOf(Control.SWITCH_APP, Control.REFRESH, Control.RESET, Control.CLOSE),
-        listOf(Control.IMMERSIVE, Control.WIDE_VIEW, Control.FIT_VIDEO),
+        listOf(Control.IMMERSIVE, Control.WIDE_VIEW, Control.FIT_VIDEO, Control.FULL_SCREEN),
     )
 
     fun capsules(panel: SpacePanel, l: Layout = layout(panel)): List<Capsule> {

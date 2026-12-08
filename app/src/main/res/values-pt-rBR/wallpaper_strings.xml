@@ -11,6 +11,7 @@
     <string name="wallpaper_picture">Sua imagem</string>
     <string name="wallpaper_brightness">Brilho: %1$d %%</string>
     <string name="wallpaper_picture_width">Largura da imagem: %1$d°</string>
+    <string name="wallpaper_turn">Rotação: %1$d°</string>
     <string name="wallpaper_picture_help">Um panorama de 360° (duas vezes mais largo do que alto) fica ao seu redor. Qualquer outra imagem é uma tela grande à frente, iluminada pelas próprias cores.</string>
     <string name="wallpaper_choose">Escolher uma imagem</string>
     <string name="wallpaper_change">Escolher outra imagem</string>

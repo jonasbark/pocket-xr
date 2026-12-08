@@ -20,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.hayeco.flipspaces.Log
 import com.hayeco.flipspaces.R
+import com.hayeco.flipspaces.core.spatial.PcScreenGeometry
 import com.limelight.binding.audio.AndroidAudioRenderer
 import com.limelight.binding.crypto.AndroidCryptoProvider
 import com.limelight.nvstream.NvConnection
@@ -110,6 +111,8 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         // The picture keeps the stream's shape (16:9), centred with black bars, never stretched to the panel's.
         root.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
             val (fw, fh) = PcScreenFit.fit(r - l, b - t, streamW, streamH)
+            // The display's size and the window's place on it, for the pointer ([onPicture]).
+            root.post { noteWindowPlace() }
             // A window resized by more than a little, once it has settled for a second: a stream at its new shape.
             main.removeCallbacks(reshape)
             if (shapedToWindow) main.postDelayed(reshape, 1000)
@@ -460,7 +463,11 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
             addView(foundTitle)
             foundList = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
             addView(foundList)
-            connectButton = kit.primary(getString(R.string.pc_screen_connect)) { noPictureEnds = 0; connect() }
+            // While it connects (a paired PC screen connects as it opens), the same button stops, so the PCs found and
+            // the settings below can be used instead (a tester's S23 Ultra, 7 Dec 2026: no way to reach them).
+            connectButton = kit.primary(getString(R.string.pc_screen_connect)) {
+                if (wantStream && !streaming) disconnect() else { noPictureEnds = 0; connect() }
+            }
             addView(connectButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = kit.dp(12f) })
             // Setting the PC up, and away from home.
             addView(kit.section(getString(R.string.pc_screen_section_setup)))
@@ -585,7 +592,10 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         val shown = lastHosts.firstOrNull { PcScreenAddress.parse(it.typed)?.first == PcScreenAddress.parse(store.address)?.first }
             ?.let { PcScreenPick.pcName(it.service) }
             ?: pcName()?.let { PcScreenPick.pcName(it).replaceFirstChar { c -> c.titlecase() } }
-        (connectButton as? TextView)?.text = shown?.let { getString(R.string.pc_screen_connect_to, it) } ?: getString(R.string.pc_screen_connect)
+        (connectButton as? TextView)?.text = when {
+            wantStream && !streaming -> getString(R.string.pc_screen_stop_connecting)
+            else -> shown?.let { getString(R.string.pc_screen_connect_to, it) } ?: getString(R.string.pc_screen_connect)
+        }
     }
 
     private fun say(text: String) {
@@ -677,6 +687,8 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         Log.i(TAG, "connect: PC screen ${slot + 1}, host ${store.address}")
         wantStream = true
         main.removeCallbacks(reconnect)
+        // Connect reads Stop while it connects.
+        refreshSetup()
         // The page stays up, saying what happens (connecting, waking the PC), until the picture starts
         // ([connectionStarted]); hidden at once it left a black window while the PC was woken (19 Nov 2026).
         surface.visibility = View.VISIBLE
@@ -1012,6 +1024,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
             lostAtMs = 0
             attempt = 0
             status.text = getString(R.string.pc_screen_lost)
+            refreshSetup()
             return
         }
         attempt++
@@ -1106,6 +1119,19 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
         decoder = null
     }
 
+    /**
+     * Back where the system's back callback is not used: Android 13 to 15 without predictive Back, where the callback
+     * registered in [onCreate] is never called (this app does not opt in; Android 16 turns it on for targetSdk 36), so
+     * Back reached Activity's own and closed the window even while it streamed. The panel then said the PC screen had
+     * closed over a black picture, and the PC's settings could not be reached, since the next open connected again at
+     * once (a tester's S23 Ultra, 7 Dec 2026). Android 11 and 12 take Back in [dispatchKeyEvent] first.
+     */
+    @Deprecated("Android 13 and later with predictive Back use the OnBackInvokedCallback registered in onCreate")
+    override fun onBackPressed() {
+        Log.i(TAG, "Back (onBackPressed)")
+        back()
+    }
+
     /** Back: streaming or connecting, [disconnect]; on the page of computers, the window closes. */
     private fun back() {
         if (wantStream || connection != null || sessionStarted) disconnect() else finish()
@@ -1128,6 +1154,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
             surface.visibility = View.GONE
             setup.visibility = View.VISIBLE
             status.text = message
+            refreshSetup()
         }
     }
 
@@ -1185,16 +1212,57 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
     private var restY = 0f
 
 
-    private fun position(event: MotionEvent) {
+    /** The panel's display size in pixels, for [onPicture]; read when the window is laid out or its display changes. */
+    private var displayW = 0
+    private var displayH = 0
+
+    /** The window's place on its display, logged once each time it changes ([noteWindowPlace]). */
+    private var placeLogged = ""
+
+    /** Reads the display's size, and logs where the window is on it when that changed. Main thread. */
+    private fun noteWindowPlace() {
+        val b = runCatching { windowManager.maximumWindowMetrics.bounds }.getOrNull() ?: return
+        displayW = b.width()
+        displayH = b.height()
+        val at = IntArray(2)
+        root.getLocationOnScreen(at)
+        val line = "window ${root.width}x${root.height} at ${at[0]},${at[1]} on a display of ${displayW}x$displayH"
+        if (line == placeLogged) return
+        placeLogged = line
+        val whole = at[0] == 0 && at[1] == 0 && root.width == displayW && root.height == displayH
+        Log.i(TAG, "$line${if (whole) "" else ": the window does not cover its display; the pointer is mapped on the display, as the Space draws the picture"}")
+    }
+
+    /**
+     * Where [event]'s pointer is in the stream's picture, and the picture's size. While the pictures go into the Space's
+     * panel, the Space draws them over the panel's whole display ([PcScreenGeometry]), so the pointer's place on that
+     * display is mapped with the same fit. Mapped over this window's SurfaceView only when the pictures are drawn there
+     * (no Space panel surface), as before.
+     */
+    private fun onPicture(event: MotionEvent): PcScreenGeometry.PicturePoint {
+        val onPanel = decoder?.let { !it.isOn(surface.holder.surface) } ?: (PcScreenSurfaces.current?.isValid == true)
+        if (onPanel) {
+            if (displayW <= 0) noteWindowPlace()
+            PcScreenGeometry.onPicture(event.rawX, event.rawY, displayW, displayH, streamW, streamH)?.let { return it }
+        }
         val w = surface.width.coerceAtLeast(1)
         val h = surface.height.coerceAtLeast(1)
+        return PcScreenGeometry.PicturePoint(
+            (event.x - surface.left).toInt().coerceIn(0, w - 1), (event.y - surface.top).toInt().coerceIn(0, h - 1), w, h,
+        )
+    }
+
+    private fun position(event: MotionEvent) {
+        val pt = onPicture(event)
+        val w = pt.width
+        val h = pt.height
         if (relativeMouse) {
-            val x = event.x - surface.left
-            val y = event.y - surface.top
+            val x = pt.x.toFloat()
+            val y = pt.y.toFloat()
             val fresh = lastX.isNaN() || event.actionMasked == MotionEvent.ACTION_HOVER_ENTER
             if (fresh && placeOnEnter) {
                 // Mike, 20 Nov 2026: with relative moves the PC's cursor was far from the pointer when it came in.
-                MoonBridge.sendMousePosition(x.toInt().coerceIn(0, w - 1).toShort(), y.toInt().coerceIn(0, h - 1).toShort(), w.toShort(), h.toShort())
+                MoonBridge.sendMousePosition(pt.x.toShort(), pt.y.toShort(), w.toShort(), h.toShort())
                 restX = 0f
                 restY = 0f
             }
@@ -1215,10 +1283,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
             if (event.actionMasked == MotionEvent.ACTION_HOVER_EXIT) lastX = Float.NaN
             return
         }
-        MoonBridge.sendMousePosition(
-            (event.x - surface.left).toInt().coerceIn(0, w - 1).toShort(), (event.y - surface.top).toInt().coerceIn(0, h - 1).toShort(),
-            w.toShort(), h.toShort(),
-        )
+        MoonBridge.sendMousePosition(pt.x.toShort(), pt.y.toShort(), w.toShort(), h.toShort())
     }
 
     /** The display the PC screen opened on: its panel's. */
@@ -1231,6 +1296,7 @@ open class PcScreenActivity : Activity(), NvConnectionListener, SurfaceHolder.Ca
      */
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        noteWindowPlace()
         val now = display?.displayId ?: return
         // Only a PC screen that opened on a panel's display (never the device's own, display 0): opened straight on an
         // Android XR device or full screen on a phone, it is not on a panel that can go.

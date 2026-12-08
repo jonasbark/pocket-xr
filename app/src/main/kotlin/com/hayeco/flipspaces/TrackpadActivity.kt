@@ -441,6 +441,8 @@ open class TrackpadActivity : Activity(), PadHost {
         runOnUiThread {
             updateFocusable()
             if (it) submit(PadSignal.Mode(padMode))
+            // 1.6.75: the Open the Space prompt goes as the Space comes up, and comes back when it closes.
+            if (::screen.isInitialized) screen.refreshSpacePrompt()
         }
     }
 
@@ -489,6 +491,8 @@ open class TrackpadActivity : Activity(), PadHost {
         frame.forgetReport()
         // 0.5.17 cover screen: back in front (a move, or Samsung resuming it after a fold): the layout for this screen.
         relayout()
+        // 1.6.75: whether the glasses are in, for the Open the Space prompt and the Menu's tile.
+        refreshSpacePrompt()
         SpaceSession.activeListeners += spaceActive
         SpaceSession.dexListeners += appOverChanged
         updateFocusable()
@@ -893,6 +897,8 @@ open class TrackpadActivity : Activity(), PadHost {
                 pointerCard.refresh()
             }
             checkGlassesSetup(now)
+            // 1.6.75: glasses plugged in or out while the trackpad is open, once a second.
+            if (now - promptCheckedMs >= 1_000L) refreshSpacePrompt()
         }
     }
 
@@ -941,6 +947,12 @@ open class TrackpadActivity : Activity(), PadHost {
             val problem = HandInputManager.startHands(this)
             if (problem != null) {
                 screen.showToast(problem)
+                // XREAL Eye test build (MrPopkorn, 1 December 2026): from the Space's Hands button the camera permission was
+                // only named; now Android's prompt for it opens on the phone, and hands start once it is allowed.
+                if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    Log.i(TAG, "hands need the camera permission: asking (the gesture button or the Space's Hands button)")
+                    requestPermissions(arrayOf(android.Manifest.permission.CAMERA), REQUEST_HANDS_CAMERA)
+                }
             } else {
                 gestureLoadingUntil = SystemClock.uptimeMillis() + GESTURE_LOADING_MS
                 settings = prefs.update { it.copy(gestures = true) }
@@ -1335,7 +1347,7 @@ open class TrackpadActivity : Activity(), PadHost {
 
     override fun arrange(kind: ArrangeKind) {
         if (!SpaceSession.active) {
-            screen.showToast(getString(R.string.pad_open_space_first))
+            screen.showToast(spaceFirstLine())
             return
         }
         SpaceSession.send(SpaceCommand.Arrange(kind))
@@ -1365,6 +1377,12 @@ open class TrackpadActivity : Activity(), PadHost {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_HANDS_CAMERA) {
+            val granted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
+            Log.i(TAG, "camera permission for hands ${if (granted) "granted: starting hands" else "declined"}")
+            if (granted && gestureState() != 2) gestureClicked()
+            return
+        }
         if (requestCode != REQUEST_NOTIFICATIONS) return
         val granted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
         Log.i(TAG, "notification permission for updates ${if (granted) "granted" else "declined: the banner only"}")
@@ -1381,11 +1399,69 @@ open class TrackpadActivity : Activity(), PadHost {
         )
     }
 
+    // ---- 1.6.75: Open the Space and Wallpaper up front ----
+
+    /**
+     * The glasses as Spatial windows sees them, read when the trackpad opens and once a second after (the tick), not on
+     * every 30 ms tick. Null without glasses.
+     */
+    private var glassesSeen: com.hayeco.flipspaces.core.GlassesState.Connected? = null
+    private var promptCheckedMs = 0L
+
+    private fun readGlasses(): com.hayeco.flipspaces.core.GlassesState.Connected? =
+        runCatching {
+            com.hayeco.flipspaces.core.DisplaySelector.state(com.hayeco.flipspaces.platform.DisplayMonitor(this).snapshot(), SpacesState.choices.value.preferredDisplayId)
+                as? com.hayeco.flipspaces.core.GlassesState.Connected
+        }.getOrNull()
+
+    /** Reads the glasses again and puts the trackpad's prompt (and an open Menu) right. */
+    private fun refreshSpacePrompt() {
+        glassesSeen = readGlasses()
+        promptCheckedMs = SystemClock.uptimeMillis()
+        if (::screen.isInitialized) screen.refreshSpacePrompt()
+    }
+
+    /** On an Android XR device the glasses' display is the system's own; Pocket XR never opens the Space there itself. */
+    private val androidXr by lazy { XrHomeActivity.isAndroidXr(this) }
+
+    override fun glassesConnected(): Boolean = glassesSeen != null && !androidXr
+
+    override fun spacePrompt(): com.hayeco.flipspaces.core.pointer.SpacePrompt =
+        com.hayeco.flipspaces.core.pointer.SpacePrompt.of(cover, SpaceSession.active, glassesSeen != null, androidXr)
+
+    /** The line for something that needs the Space: to plug the glasses in first when they are not, else to open it. */
+    private fun spaceFirstLine(): String =
+        getString(if (!androidXr && readGlasses() == null) R.string.home_plug_in_first else R.string.pad_open_space_first)
+
+    /**
+     * The trackpad's Open the Space (its prompt and the Menu's tile): the same open as Spatial windows' button and the
+     * tour's ([SpaceRouting.openOnGlasses]), so the Space, or in flat mode the DeX home, with what Android answers shown.
+     */
+    override fun openSpace() {
+        screen.closeDrawer()
+        val glasses = readGlasses()
+        if (glasses == null || androidXr) {
+            Log.i(TAG, "Open the Space from the trackpad: no glasses")
+            screen.showToast(getString(R.string.home_plug_in_first))
+            refreshSpacePrompt()
+            return
+        }
+        val failure = SpaceRouting.openOnGlasses(this, glasses.display, "the trackpad's Open the Space")
+        Log.i(TAG, "Open the Space from the trackpad, display ${glasses.display.id}: ${failure ?: "asked"}")
+        failure?.let { toast(it) }
+    }
+
+    /** The wallpaper picker ([WallpaperActivity]); Back comes back here. */
+    override fun openWallpaper() {
+        screen.closeDrawer()
+        startActivity(Intent(this, WallpaperActivity::class.java))
+    }
+
     override fun recordingGlasses(): Boolean = com.hayeco.flipspaces.spatial.SpaceSession.recording || com.hayeco.flipspaces.spatial.SpaceSession.recordWanted
 
     override fun recordGlasses(on: Boolean) {
         if (on && !com.hayeco.flipspaces.spatial.SpaceSession.active) {
-            screen.showToast(getString(R.string.pad_open_space_first))
+            screen.showToast(spaceFirstLine())
             return
         }
         com.hayeco.flipspaces.spatial.SpaceSession.recordWanted = on
@@ -1402,7 +1478,7 @@ open class TrackpadActivity : Activity(), PadHost {
 
     override fun gameKeysChosen(on: Boolean) {
         if (on && !SpaceSession.active) {
-            screen.showToast(getString(R.string.pad_open_space_first))
+            screen.showToast(spaceFirstLine())
             return
         }
         if (gameKeys == on) return
@@ -1444,7 +1520,7 @@ open class TrackpadActivity : Activity(), PadHost {
     override fun controllerModeChosen(mode: com.hayeco.flipspaces.core.pointer.GameControllerMode) {
         val off = com.hayeco.flipspaces.core.pointer.GameControllerMode.OFF
         if (mode != off && !SpaceSession.active) {
-            screen.showToast(getString(R.string.pad_open_space_first))
+            screen.showToast(spaceFirstLine())
             return
         }
         if (mode == controllerMode) return
@@ -1588,7 +1664,7 @@ open class TrackpadActivity : Activity(), PadHost {
         if (down) buzz(PadHaptic.COVER_BUTTON)
         val needsSpace = button.window || button == CoverButton.RECENTRE || button == CoverButton.KEYBOARD || button == CoverButton.STEADY
         if (needsSpace && !SpaceSession.active) {
-            if (!down) screen.showToast(getString(R.string.pad_open_space_first))
+            if (!down) screen.showToast(spaceFirstLine())
             return
         }
         when (button) {
@@ -1651,7 +1727,7 @@ open class TrackpadActivity : Activity(), PadHost {
      */
     override fun curveSlide(dyPx: Float, phase: com.hayeco.flipspaces.core.pointer.Phase) {
         if (!SpaceSession.active) {
-            if (phase == com.hayeco.flipspaces.core.pointer.Phase.END) screen.showToast(getString(R.string.pad_open_space_first))
+            if (phase == com.hayeco.flipspaces.core.pointer.Phase.END) screen.showToast(spaceFirstLine())
             return
         }
         if (phase == com.hayeco.flipspaces.core.pointer.Phase.BEGIN) offerUnwrap()
@@ -1809,7 +1885,7 @@ open class TrackpadActivity : Activity(), PadHost {
 
     override fun openPreset(preset: com.hayeco.flipspaces.core.spatial.WindowPreset) {
         if (!SpaceSession.active) {
-            screen.showToast(getString(R.string.pad_open_space_first))
+            screen.showToast(spaceFirstLine())
             return
         }
         SpaceSession.send(com.hayeco.flipspaces.spatial.SpaceCommand.OpenPreset(preset))
@@ -1880,6 +1956,13 @@ open class TrackpadActivity : Activity(), PadHost {
         com.hayeco.flipspaces.spatial.SpaceStore(this).trackpadKeepsScreenOn = on
         applyKeepScreenOn()
         Log.i(TAG, "trackpad keeps the screen on: ${if (on) "on" else "off, the screen sleeps on its own timeout"} (${if (cover) "cover" else "main"} screen)")
+        buzz(PadHaptic.MODE)
+    }
+
+    override fun openOnPlugInOn(): Boolean = GlassesReadyService.openOnPlugIn(this)
+
+    override fun openOnPlugInChosen(on: Boolean) {
+        GlassesReadyService.openOnPlugInChosen(this, on)
         buzz(PadHaptic.MODE)
     }
 
@@ -2190,7 +2273,7 @@ open class TrackpadActivity : Activity(), PadHost {
      */
     override fun pocketMode() {
         if (!SpaceSession.active) {
-            screen.showToast(getString(R.string.pad_open_space_first))
+            screen.showToast(spaceFirstLine())
             return
         }
         screen.showLock(true, pocket = true)
@@ -2289,6 +2372,7 @@ open class TrackpadActivity : Activity(), PadHost {
 
         /** 1.1.15: the notification permission's ask, with the first update banner. */
         private const val REQUEST_NOTIFICATIONS = 1115
+        private const val REQUEST_HANDS_CAMERA = 1116
 
         /** 1.1.9: how often the plugged-in glasses and the Anchor signal are looked at. */
         private const val GLASSES_CHECK_MS = 1_000L

@@ -685,7 +685,16 @@
     <string name="hands_download_failed">Download failed: %1$s</string>
 
     <!-- Hand tracking status and notification -->
-    <string name="hands_no_camera">These glasses have no camera for hand tracking (the XREAL Aura has one). The trackpad and Spatial Mouse work as usual.</string>
+    <string name="hands_no_camera">These glasses have no camera for hand tracking (the XREAL Aura has one, and so does an XREAL One or One Pro with the XREAL Eye). The trackpad and Spatial Mouse work as usual.</string>
+    <string name="hands_eye_turning_on">Turning on the XREAL Eye camera. The glasses leave USB for a few seconds and come back with it.</string>
+    <string name="hands_eye_not_turned_on">The XREAL Eye camera could not be turned on (%1$s)</string>
+    <string name="hands_eye_settling">The XREAL Eye camera is on. Letting it settle for a few seconds before hand tracking starts.</string>
+    <string name="hands_eye_restarting">The XREAL Eye camera stopped sending pictures. If a USB camera app is open, close it. Turning the camera off and on again; the glasses leave USB for a few seconds.</string>
+    <string name="hands_glasses_eye_on">Hand tracking: turning on the XREAL Eye</string>
+    <string name="hands_glasses_starting">Hand tracking starts in %1$d s</string>
+    <string name="hands_glasses_ready">Hand tracking ready</string>
+    <string name="hands_eye_replug">The XREAL Eye camera stopped, and the glasses did not come back on USB after it was turned off. Unplug the glasses, plug them in again, then start hands.</string>
+    <string name="hands_eye_no_camera_came">The XREAL Eye camera did not appear within %1$d s after it was turned on</string>
     <string name="hands_needs_camera_permission">Camera permission (Android requires it before granting a USB camera)</string>
     <!-- %1$s: the USB camera's name and id -->
     <string name="hands_needs_usb_access">USB access to %1$s</string>
@@ -1064,6 +1073,12 @@
     <string name="home_desktop_shizuku_not_running">Shizuku is not running. Open Shizuku, start it, then try again.</string>
     <string name="home_desktop_shizuku_permission">Allow Pocket XR in Shizuku\'s prompt, then try again.</string>
     <string name="home_desktop_shizuku_failed">The settings could not be changed: %1$s</string>
+    <string name="home_desktop_shizuku_casting">While they are on, your phone\'s own casting to the glasses stops, even after a restart. You can turn them off again here.</string>
+    <string name="home_desktop_mode_title">Glasses desktop mode is on</string>
+    <string name="home_desktop_mode_on">Apps can open on the glasses, but your phone\'s own casting to the glasses and its modes stay off until you turn this off. Needs Shizuku.</string>
+    <string name="home_desktop_mode_working">Turning off</string>
+    <string name="home_desktop_mode_off_button">Turn off with Shizuku</string>
+    <string name="home_desktop_mode_off_done">Turned off. Restart your phone, then plug in the glasses. They copy the phone again.</string>
     <string name="core_display_type_unknown">unknown type</string>
     <string name="core_display_type_internal">built-in</string>
     <string name="core_display_type_external">external wired (USB-C DisplayPort or HDMI)</string>
@@ -1080,6 +1095,8 @@
     <!-- %1$s display name, %2$d x %3$d pixels, %4$d refresh rate, %5$d Android display id -->
     <string name="core_display_summary">%1$s, %2$dx%3$d at %4$d Hz (display %5$d)</string>
     <string name="core_glasses_ready_notification">Pocket XR is ready for your glasses</string>
+    <string name="core_open_on_plug_in">Open on the glasses when plugged in</string>
+    <string name="core_open_on_plug_in_subtitle">Off: Pocket XR stays closed when you plug the glasses in, so they show the phone or its own glasses mode. Open it yourself when you want it.</string>
     <string name="core_shizuku_not_installed">Shizuku is not installed</string>
     <string name="core_shizuku_not_running">Shizuku is installed but not running</string>
     <string name="core_shizuku_no_permission">Shizuku is running but Pocket XR is not allowed yet</string>
@@ -1379,9 +1396,13 @@
     <!-- Notice on the glasses -->
     <string name="spatial_depth_glasses_menu">Turn on 3D in your glasses menu first</string>
     <string name="spatial_depth_glasses_button">Switch between 2D and 3D on the glasses themselves</string>
+    <string name="spatial_depth_glasses_button_bridge">Switch 3D on the glasses themselves, or install the Pocket XR Glasses Bridge to switch it here</string>
     <!-- Notice on the glasses -->
     <string name="spatial_steady_turn_on_6dof">Steady mode in 6DoF: turn on 6DoF in your glasses\' menu (Spatial Display) so the screen stays put as you move</string>
     <string name="spatial_steady_not_kept">Steady mode is off: these glasses restart when Ultrawide is turned on and come back without it</string>
+    <string name="spatial_3d_not_shown">The glasses\' 3D picture does not come up on this phone, so Pocket XR stays in 2D. The 3D button in the launcher tries again</string>
+    <string name="spatial_steady_not_shown">The glasses\' wide picture for Steady mode does not come up on this phone, so Steady mode is off. Its button tries again</string>
+    <string name="spatial_wide_samsung_hint">On a Samsung phone, turning on High resolutions for external display in Good Lock\'s MultiStar can fix this</string>
     <!-- Notice on the glasses -->
     <string name="spatial_steady_turn_off_6dof">Steady mode is off: turn 6DoF off again in your glasses\' menu, and use Follow mode with Stabilizer off</string>
     <!-- Setting that stops windows from being moved or resized -->
@@ -1530,6 +1551,8 @@
     <string name="spatial_full_view_two_d" formatted="false">Full view: glasses 3D mode, Display size 100 %</string>
     <!-- Short hint on the glasses; %1$.0f is a percent -->
     <string name="spatial_full_view_size">Glasses screen %1$.0f %%: set Display size 100 %% on them</string>
+    <!-- Short hint on the glasses, at most about 50 characters; %1$.0f is a percent; Settings and Spatial windows are Pocket XR's own screens -->
+    <string name="spatial_screen_over_full">Pocket XR draws for %1$.0f %%: Settings, Spatial windows</string>
     <!-- Short hint on the glasses, at most about 50 characters -->
     <string name="spatial_full_view_unconfirmed" formatted="false">For the full view: Display size 100 % on the glasses</string>
     <!-- Window shape 16:9, a short word under the ratio -->
@@ -1683,6 +1706,7 @@
     <string name="tour_done_picture_ready">Picture: your windows around you, and a tick.</string>
     <string name="tour_done_picture_open">Picture: your windows around you.</string>
     <string name="head_taps">Taps on the glasses</string>
+    <string name="head_taps_need_bridge">These glasses don\'t send taps to Pocket XR. Shake your head left and right to recenter, or install the Pocket XR Glasses Bridge for taps</string>
     <string name="head_taps_help">Tap the glasses\' frame twice to recentre, three times to open or close the launcher. Not yet tried with glasses.</string>
     <string name="protected_full_screen">%1$s plays full screen in your glasses because it protects its video. Close it to get back to your windows.</string>
     <string name="head_tap_sensitivity">Tap sensitivity %1$d %%</string>

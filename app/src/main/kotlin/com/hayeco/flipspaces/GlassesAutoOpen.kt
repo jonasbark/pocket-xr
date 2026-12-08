@@ -81,6 +81,12 @@ object GlassesAutoOpen {
     /** The Space was up on the glasses when Shizuku stopped: restore it when the service is back. */
     private var spaceUpWhenShizukuLost = false
 
+    /**
+     * The glasses a Space that was up there left by itself ([slipped], or Shizuku taking it down in [serviceBack]): it
+     * goes back even with "Open on the glasses when plugged in" off, since the user had it open.
+     */
+    private var slippedFrom: Int? = null
+
     /** 1.6.34: the glasses' display whose Space start Android refused while Shizuku waited for the user's allow. */
     private var shizukuAskedFor: Int? = null
 
@@ -201,12 +207,14 @@ object GlassesAutoOpen {
      */
     fun slipped(glassesId: Int) {
         opened.removeAll { it.startsWith("$glassesId/") }
+        slippedFrom = glassesId
         schedule()
     }
 
     /** The glasses went away: the next plug-in opens them again, and starts hands again (0.5.0). */
     fun reset() {
         opened.clear()
+        slippedFrom = null
         spaceUpWhenShizukuLost = false
         com.hayeco.flipspaces.hands.HandInputManager.pausedThisPlug = false
         com.hayeco.flipspaces.hands.UsbPrompt.reset()
@@ -300,6 +308,14 @@ object GlassesAutoOpen {
             alreadyOpened = display != null && PlugIn.key(display.id, surface) in opened,
         )
         val branch = PlugInCheck.decide(facts)
+        // Unreleased (the Beam Pro tester): with "Open on the glasses when plugged in" off a plug-in opens nothing, so the
+        // glasses keep showing the phone or its own glasses mode. A Space opened by hand that slipped off still goes back.
+        val slippedBack = display != null && display.id == slippedFrom
+        if (!com.hayeco.flipspaces.core.OpenOnPlugIn.checkGoesAhead(GlassesReadyService.openOnPlugIn(context), branch, slippedBack)) {
+            log(com.hayeco.flipspaces.core.OpenOnPlugIn.notOpenedLine(display?.id))
+            return
+        }
+        if (branch in com.hayeco.flipspaces.core.OpenOnPlugIn.OPENING) slippedFrom = null
         log(PlugInCheck.line(branch, facts) + " (Shizuku ${shizuku.name}, opener ${opener.name})")
         when (branch) {
             PlugInBranch.NO_GLASSES -> {
@@ -389,6 +405,7 @@ object GlassesAutoOpen {
                 Log.i(TAG, "$why: the Space went away while Shizuku was down; opening it again on display $glasses")
                 // Opened again whatever was claimed while Shizuku was down.
                 opened.removeAll { it.startsWith("$glasses/") }
+                slippedFrom = glasses
                 schedule()
             }
         }

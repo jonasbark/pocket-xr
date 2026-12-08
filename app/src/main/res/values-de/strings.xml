@@ -850,6 +850,12 @@
     <string name="home_desktop_shizuku_not_running">Shizuku läuft nicht. Öffne Shizuku, starte es und versuche es dann noch einmal.</string>
     <string name="home_desktop_shizuku_permission">Erlaube Pocket XR in der Shizuku-Abfrage und versuche es dann noch einmal.</string>
     <string name="home_desktop_shizuku_failed">Die Einstellungen konnten nicht geändert werden: %1$s</string>
+    <string name="home_desktop_shizuku_casting">Solange sie an sind, funktioniert das eigene Casting deines Handys zur Brille nicht, auch nach einem Neustart. Du kannst sie hier wieder ausschalten.</string>
+    <string name="home_desktop_mode_title">Desktopmodus für die Brille ist an</string>
+    <string name="home_desktop_mode_on">Apps können sich auf der Brille öffnen, aber das eigene Casting deines Handys zur Brille und seine Modi bleiben aus, bis du das ausschaltest. Braucht Shizuku.</string>
+    <string name="home_desktop_mode_working">Wird ausgeschaltet</string>
+    <string name="home_desktop_mode_off_button">Mit Shizuku ausschalten</string>
+    <string name="home_desktop_mode_off_done">Ausgeschaltet. Starte dein Handy neu und schließe dann die Brille an. Sie zeigt wieder den Handybildschirm.</string>
     <string name="core_display_type_unknown">unbekannter Typ</string>
     <string name="core_display_type_internal">eingebaut</string>
     <string name="core_display_type_external">extern per Kabel (USB-C DisplayPort oder HDMI)</string>
@@ -863,6 +869,8 @@
     <string name="core_display_kind_type">%1$s, %2$s (%3$s)</string>
     <string name="core_display_summary">%1$s, %2$dx%3$d mit %4$d Hz (Display %5$d)</string>
     <string name="core_glasses_ready_notification">Pocket XR ist bereit für deine Brille</string>
+    <string name="core_open_on_plug_in">Beim Anstecken auf der Brille öffnen</string>
+    <string name="core_open_on_plug_in_subtitle">Aus: Pocket XR bleibt beim Anstecken der Brille geschlossen, sie zeigt dann das Handy oder dessen eigenen Brillenmodus. Öffne es selbst, wenn du es brauchst.</string>
     <string name="core_shizuku_not_installed">Shizuku ist nicht installiert</string>
     <string name="core_shizuku_not_running">Shizuku ist installiert, läuft aber nicht</string>
     <string name="core_shizuku_no_permission">Shizuku läuft, aber Pocket XR ist noch nicht erlaubt</string>

@@ -840,6 +840,12 @@
     <string name="home_desktop_shizuku_not_running">Shizuku 没有运行。请打开 Shizuku 并启动它，然后再试一次。</string>
     <string name="home_desktop_shizuku_permission">请在 Shizuku 的提示中允许 Pocket XR，然后再试一次。</string>
     <string name="home_desktop_shizuku_failed">无法更改设置：%1$s</string>
+    <string name="home_desktop_shizuku_casting">开启期间，手机自带的投屏到眼镜功能会停止，重启后也一样。你可以在这里重新关闭。</string>
+    <string name="home_desktop_mode_title">眼镜桌面模式已开启</string>
+    <string name="home_desktop_mode_on">应用可以在眼镜上打开，但在你关闭之前，手机自带的投屏到眼镜功能及其模式都不可用。需要 Shizuku。</string>
+    <string name="home_desktop_mode_working">正在关闭</string>
+    <string name="home_desktop_mode_off_button">用 Shizuku 关闭</string>
+    <string name="home_desktop_mode_off_done">已关闭。重启手机，然后连接眼镜，眼镜会重新显示手机画面。</string>
     <string name="core_display_type_unknown">未知类型</string>
     <string name="core_display_type_internal">内置</string>
     <string name="core_display_type_external">外接有线（USB-C DisplayPort 或 HDMI）</string>
@@ -853,6 +859,8 @@
     <string name="core_display_kind_type">%1$s，%2$s（%3$s）</string>
     <string name="core_display_summary">%1$s，%2$dx%3$d，%4$d Hz（显示屏 %5$d）</string>
     <string name="core_glasses_ready_notification">Pocket XR 已为你的眼镜准备就绪</string>
+    <string name="core_open_on_plug_in">插入眼镜时在眼镜上打开</string>
+    <string name="core_open_on_plug_in_subtitle">关闭：插入眼镜时 Pocket XR 保持关闭，眼镜显示手机画面或手机自带的眼镜模式。需要时请自行打开。</string>
     <string name="core_shizuku_not_installed">未安装 Shizuku</string>
     <string name="core_shizuku_not_running">Shizuku 已安装但未运行</string>
     <string name="core_shizuku_no_permission">Shizuku 正在运行，但尚未允许 Pocket XR</string>

@@ -99,6 +99,9 @@ sealed interface SpaceAction {
     /** 0.5.37: the window's Immersive button ([ImmersiveMode]). */
     data class ImmersivePanel(val panelId: Int) : SpaceAction
 
+    /** Bridge test 10: Full screen, right of Fit video: the window's app full screen on the glasses' own display. */
+    data class FullScreenPanel(val panelId: Int) : SpaceAction
+
     /** 0.5.17: a three finger swipe ([ThreeFingerRoute]: up Recent apps, down the Control panel, sideways Back). */
     data class ThreeFinger(val direction: SwipeDirection) : SpaceAction
 }
@@ -786,7 +789,7 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         val pointed = (listOf(main) + hands.values).flatMap { listOfNotNull(it.hover?.panel?.id, grabbedPanelId(it)) }
         bars.update(pointed, layout.panels.map { it.id }, clockMs)
         val zone = main.hover?.zone
-        if (zone != lastHoverZone && (zone == PanelZone.BACK || zone == PanelZone.REFRESH || zone == PanelZone.SWITCH_APP || zone == PanelZone.RESET || zone == PanelZone.CLOSE || zone == PanelZone.WIDE_VIEW || zone == PanelZone.FIT_VIDEO || zone == PanelZone.IMMERSIVE)) {
+        if (zone != lastHoverZone && (zone == PanelZone.BACK || zone == PanelZone.REFRESH || zone == PanelZone.SWITCH_APP || zone == PanelZone.RESET || zone == PanelZone.CLOSE || zone == PanelZone.WIDE_VIEW || zone == PanelZone.FIT_VIDEO || zone == PanelZone.IMMERSIVE || zone == PanelZone.FULL_SCREEN)) {
             out += SpaceAction.Haptic(PadHaptic.HOVER_BUTTON)
         }
         lastHoverZone = zone
@@ -891,6 +894,13 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         out += SpaceAction.Note("all ${l.panels.size} windows held together (${if (byHands) "both hands up" else "Adjust all"})")
         return out
     }
+
+    /**
+     * Unreleased (a tester: the mouse wheel's click for Adjust all): every window held together ([holdAll]), or, when
+     * they are held already (from the Menu, the wheel's click or both hands), let go of where they are.
+     */
+    fun toggleAllWindows(layout: SpaceLayout): List<SpaceAction> =
+        if (allHold != null) releaseAll(layout, cancel = false) else holdAll(layout)
 
     /** 0.5.88: lets go of every window: where they are, or with [cancel] back where they were. */
     fun releaseAll(layout: SpaceLayout, cancel: Boolean): List<SpaceAction> {
@@ -1128,6 +1138,10 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
         allHold?.let { h -> if (allSignal(h, signal, head, layout, out)) return }
         when (signal) {
             is PointerSignal.AllWindows -> allWindows(signal, layout, out)
+            PointerSignal.ToggleAllWindows -> {
+                release(a, layout, out, cancel = true)
+                out += toggleAllWindows(latest(layout, out))
+            }
             is PointerSignal.ForHand -> {
                 // Look and pinch: hands only click, along the head's gaze, so they share the main pointer.
                 if (!settings.handsSteer) return handle(main, signal.signal, head, layout, panelPixels, headAt, out)
@@ -2139,6 +2153,11 @@ class SpatialPointer(var frustum: ViewFrustum, settings: PointerSettings = Point
             // 0.5.37: Immersive, left of Wide view.
             PanelZone.IMMERSIVE -> {
                 out += SpaceAction.ImmersivePanel(hit.panel.id)
+                Button
+            }
+            // Bridge test 10: Full screen, right of Fit video.
+            PanelZone.FULL_SCREEN -> {
+                out += SpaceAction.FullScreenPanel(hit.panel.id)
                 Button
             }
         }

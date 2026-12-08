@@ -860,6 +860,12 @@
     <string name="home_desktop_shizuku_not_running">Shizuku n\'est pas lancé. Ouvrez Shizuku, démarrez-le, puis réessayez.</string>
     <string name="home_desktop_shizuku_permission">Autorisez Pocket XR dans la demande de Shizuku, puis réessayez.</string>
     <string name="home_desktop_shizuku_failed">Les réglages n\'ont pas pu être modifiés : %1$s</string>
+    <string name="home_desktop_shizuku_casting">Tant qu\'ils sont activés, la diffusion propre du téléphone vers les lunettes ne fonctionne plus, même après un redémarrage. Vous pouvez les désactiver ici.</string>
+    <string name="home_desktop_mode_title">Le mode bureau des lunettes est activé</string>
+    <string name="home_desktop_mode_on">Les apps peuvent s\'ouvrir sur les lunettes, mais la diffusion propre du téléphone vers les lunettes et ses modes restent désactivés tant que vous ne le désactivez pas. Nécessite Shizuku.</string>
+    <string name="home_desktop_mode_working">Désactivation</string>
+    <string name="home_desktop_mode_off_button">Désactiver avec Shizuku</string>
+    <string name="home_desktop_mode_off_done">Désactivé. Redémarrez le téléphone, puis branchez les lunettes. Elles recopient à nouveau le téléphone.</string>
     <string name="core_display_type_unknown">type inconnu</string>
     <string name="core_display_type_internal">intégré</string>
     <string name="core_display_type_external">externe filaire (USB-C DisplayPort ou HDMI)</string>
@@ -873,6 +879,8 @@
     <string name="core_display_kind_type">%1$s, %2$s (%3$s)</string>
     <string name="core_display_summary">%1$s, %2$dx%3$d à %4$d Hz (écran %5$d)</string>
     <string name="core_glasses_ready_notification">Pocket XR est prêt pour vos lunettes</string>
+    <string name="core_open_on_plug_in">Ouvrir sur les lunettes au branchement</string>
+    <string name="core_open_on_plug_in_subtitle">Désactivé : Pocket XR reste fermé quand vous branchez les lunettes, qui affichent alors le téléphone ou son propre mode lunettes. Ouvrez-le vous-même quand vous le voulez.</string>
     <string name="core_shizuku_not_installed">Shizuku n\'est pas installé</string>
     <string name="core_shizuku_not_running">Shizuku est installé mais pas lancé</string>
     <string name="core_shizuku_no_permission">Shizuku est lancé mais Pocket XR n\'est pas encore autorisé</string>

@@ -78,6 +78,7 @@
     <string name="pc_screen_trouble_permission">Apollo 封鎖了這支手機。請在電腦上開啟 %1$s，前往「用戶端」，為這支手機開啟啟動應用程式、滑鼠和鍵盤權限，然後輕觸「連線」。</string>
     <string name="pc_screen_trouble_unpaired">電腦已不認得這支手機。輕觸下方你的電腦重新配對。</string>
     <string name="pc_screen_connect">連線</string>
+    <string name="pc_screen_stop_connecting">停止並顯示設定</string>
     <string name="pc_screen_enter_pin">請在電腦上 Sunshine 或 Apollo 的網頁（PIN 分頁）中輸入 PIN %1$s。若使用 Apollo，接著在那裡給這台裝置啟動應用程式、滑鼠和鍵盤權限。</string>
     <string name="pc_screen_paired_with">已與 %1$s 配對。連線後即可串流它的螢幕。</string>
     <string name="pc_screen_pair_failed">配對失敗：%1$s</string>

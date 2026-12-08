@@ -840,6 +840,12 @@
     <string name="home_desktop_shizuku_not_running">Shizuku が動いていません。Shizuku を開いて起動してから、もう一度お試しください。</string>
     <string name="home_desktop_shizuku_permission">Shizuku の確認画面で Pocket XR を許可してから、もう一度お試しください。</string>
     <string name="home_desktop_shizuku_failed">設定を変更できませんでした: %1$s</string>
+    <string name="home_desktop_shizuku_casting">オンの間は、再起動してもスマホ自体のグラスへのキャストが動きません。ここでオフに戻せます。</string>
+    <string name="home_desktop_mode_title">グラスのデスクトップモードがオンです</string>
+    <string name="home_desktop_mode_on">アプリをグラスで開けますが、オフにするまでスマホ自体のグラスへのキャストとそのモードは使えません。Shizuku が必要です。</string>
+    <string name="home_desktop_mode_working">オフにしています</string>
+    <string name="home_desktop_mode_off_button">Shizuku でオフにする</string>
+    <string name="home_desktop_mode_off_done">オフにしました。スマホを再起動してからグラスをつなぐと、またスマホの画面を映します。</string>
     <string name="core_display_type_unknown">不明な種類</string>
     <string name="core_display_type_internal">内蔵</string>
     <string name="core_display_type_external">外部有線（USB-C DisplayPort または HDMI）</string>
@@ -853,6 +859,8 @@
     <string name="core_display_kind_type">%1$s、%2$s（%3$s）</string>
     <string name="core_display_summary">%1$s、%2$dx%3$d、%4$d Hz（ディスプレイ %5$d）</string>
     <string name="core_glasses_ready_notification">Pocket XR はグラスの準備ができています</string>
+    <string name="core_open_on_plug_in">グラスを接続したらグラスで開く</string>
+    <string name="core_open_on_plug_in_subtitle">オフ：グラスを接続しても Pocket XR は開かず、グラスにはスマートフォンの画面か本体のグラスモードが表示されます。使いたいときに自分で開いてください。</string>
     <string name="core_shizuku_not_installed">Shizuku がインストールされていません</string>
     <string name="core_shizuku_not_running">Shizuku はインストール済みですが、実行されていません</string>
     <string name="core_shizuku_no_permission">Shizuku は実行中ですが、Pocket XR がまだ許可されていません</string>

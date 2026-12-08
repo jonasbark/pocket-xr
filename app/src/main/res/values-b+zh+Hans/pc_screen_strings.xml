@@ -78,6 +78,7 @@
     <string name="pc_screen_trouble_permission">Apollo 阻止了这台手机。请在电脑上打开 %1$s，进入“客户端”，为这台手机开启启动应用、鼠标和键盘权限，然后点按“连接”。</string>
     <string name="pc_screen_trouble_unpaired">电脑已不认识这台手机。点按下方你的电脑重新配对。</string>
     <string name="pc_screen_connect">连接</string>
+    <string name="pc_screen_stop_connecting">停止并显示设置</string>
     <string name="pc_screen_enter_pin">请在电脑上 Sunshine 或 Apollo 的网页（PIN 标签页）中输入 PIN %1$s。若使用 Apollo，接着在那里给这台设备启动应用、鼠标和键盘权限。</string>
     <string name="pc_screen_paired_with">已与 %1$s 配对。连接后即可串流它的屏幕。</string>
     <string name="pc_screen_pair_failed">配对失败：%1$s</string>

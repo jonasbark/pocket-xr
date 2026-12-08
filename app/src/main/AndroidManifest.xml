@@ -47,6 +47,8 @@
         android:label="@string/manifest_addon_link_permission"
         android:protectionLevel="signature" />
     <uses-permission android:name="${applicationId}.permission.ADDON_LINK" />
+    <!-- 1.6.42: the link to the Pocket XR Glasses Bridge, declared by the bridge (signature, or Pocket XR's certificates). -->
+    <uses-permission android:name="com.hayeco.pocketxr.bridge.permission.LINK" />
 
     <!-- 1.1.11 (Google Play): LiteRT brings Play's asset pack library, whose extraction service is a dataSync foreground
          service (disabled in its own manifest). Pocket XR has no asset packs, so neither it nor its permission is
@@ -74,6 +76,8 @@
         <package android:name="moe.shizuku.privileged.api" />
         <!-- 1.1.0: the Pocket XR add-on, bound for the DeX cursor and the Notifications page. -->
         <package android:name="com.hayeco.flipspaces.addon" />
+        <!-- 1.6.42: the Pocket XR Glasses Bridge (VITURE glasses through VITURE's SDK, a separate Apache-2.0 app). -->
+        <package android:name="com.hayeco.pocketxr.bridge" />
         <intent>
             <action android:name="android.settings.SETTINGS" />
         </intent>
@@ -219,6 +223,12 @@
             android:exported="false"
             android:label="@string/manifest_spatial_windows" />
 
+        <!-- 1.6.75: the wallpaper picker on its own, from the trackpad Menu and near the top of Pocket XR Settings. -->
+        <activity
+            android:name=".WallpaperActivity"
+            android:exported="false"
+            android:label="@string/wallpaper_title" />
+
         <!-- 1.5.0: the tour, the tutorial a new install sees once and the Menu and Settings open at any time. -->
         <!-- Unreleased (Woodboah, an Aura puck): Pocket XR's home on an Android XR device itself, and PC screens without
              glasses on a phone (XrHomeActivity). -->
@@ -291,6 +301,21 @@
                 android:name="com.samsung.android.dex.launchheight"
                 android:value="0" />
         </activity>
+        <!-- This phone's own screen as a window of the Space (phonescreen.PhoneScreenActivity): opened on a Space panel like
+             an app (exported, so the panel host can start it), where it shows a mirror of the phone's screen made by the
+             panel service. In the main process, where that service is bound. Its own task affinity and singleTask, as the
+             PC screens have. -->
+        <activity
+            android:name=".phonescreen.PhoneScreenActivity"
+            android:exported="true"
+            android:label="@string/phone_screen_tile"
+            android:icon="@drawable/ic_phone_screen_tile"
+            android:taskAffinity="com.hayeco.flipspaces.phonescreen"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|uiMode"
+            android:theme="@android:style/Theme.Black.NoTitleBar" />
         <!-- PC screens, first proof: a PC's screen streamed from Sunshine or Apollo, opened on a Space panel like an app
              (exported, so the panel host can start it). Its own process: moonlight-common-c holds one connection per
              process. Its own task affinity: with the app's default one, a start of the app on the phone (the ready

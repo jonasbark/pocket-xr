@@ -611,6 +611,20 @@ class PanelHostService : IPanelHost.Stub() {
         ShellLaunch.failureIn(process.exitValue(), output)?.message
     }
 
+    /** Bridge test 11: [PanelDisplays.fullScreenCommand], the app full screen on [displayId] from its first frame. */
+    override fun launchFullScreen(displayId: Int, packageName: String, activityName: String): String? = guardText {
+        val process = ProcessBuilder(PanelDisplays.fullScreenCommand(displayId, packageName, activityName))
+            .redirectErrorStream(true)
+            .start()
+        val output = process.inputStream.bufferedReader().readText()
+        if (!process.waitFor(10, TimeUnit.SECONDS)) {
+            process.destroy()
+            return@guardText "am start did not finish in 10 seconds. Output: $output"
+        }
+        logI("full screen start of $packageName on display $displayId (am start --windowingMode 1): ${output.trim().lines().lastOrNull().orEmpty()}")
+        ShellLaunch.failureIn(process.exitValue(), output)?.message
+    }
+
     override fun injectTouch(displayId: Int, action: Int, x: Float, y: Float, downTime: Long): String? =
         injectMotion(displayId, action, floatArrayOf(x), floatArrayOf(y), InputDevice.SOURCE_TOUCHSCREEN, 0f, 0f, downTime)
 
@@ -1470,7 +1484,10 @@ class PanelHostService : IPanelHost.Stub() {
             // sign-in picker) fills it.
             // 1.6.45: and its child tasks' ids, so a task the app was seen in is known again under another name.
             val children = (field(r, "childTaskIds") as? IntArray)?.toList().orEmpty()
-            com.hayeco.flipspaces.core.spatial.LaunchDisplay.line(id, pkg, owners(r).joinToString(",").ifEmpty { null }, children)
+            // Unreleased: and whether Android shows it, so an app whose Back sent its task to the back is seen as behind
+            // the Space ([com.hayeco.flipspaces.core.spatial.ProtectedTasks.behind]).
+            val visible = taskField(r, "isVisible") as? Boolean
+            com.hayeco.flipspaces.core.spatial.LaunchDisplay.line(id, pkg, owners(r).joinToString(",").ifEmpty { null }, children, visible)
         }.toTypedArray()
     }
 

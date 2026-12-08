@@ -78,6 +78,7 @@
     <string name="pc_screen_trouble_permission">Apollo blockiert dieses Handy. Öffne auf dem PC %1$s, geh zu Clients und schalte für dieses Handy Apps starten, Maus und Tastatur ein. Tippe dann auf „Verbinden“.</string>
     <string name="pc_screen_trouble_unpaired">Der PC kennt dieses Handy nicht mehr. Tippe unten auf deinen PC, um neu zu koppeln.</string>
     <string name="pc_screen_connect">Verbinden</string>
+    <string name="pc_screen_stop_connecting">Stoppen und Einstellungen zeigen</string>
     <string name="pc_screen_enter_pin">Gib die PIN %1$s auf dem PC ein, auf der Webseite von Sunshine oder Apollo (Tab PIN). Bei Apollo: Gib diesem Gerät dort dann die Rechte für Apps starten, Maus und Tastatur.</string>
     <string name="pc_screen_paired_with">Gekoppelt mit %1$s. Verbinde dich, um seinen Bildschirm zu streamen.</string>
     <string name="pc_screen_pair_failed">Koppeln fehlgeschlagen: %1$s</string>

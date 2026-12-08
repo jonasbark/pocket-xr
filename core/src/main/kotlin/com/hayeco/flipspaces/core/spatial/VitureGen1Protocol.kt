@@ -36,6 +36,11 @@ import kotlin.math.sin
  *
  * Motion (FF FC): three angles in degrees from offset 18, each a float stored big endian: roll, pitch and heading, made
  * into a head pose in x right, y up, z back, Pocket XR's head axes ([orientation]).
+ *
+ * 1.6.73: that is all the motion either write-up describes: no gyro and no accelerometer, and 0x15 is the only command
+ * either documents (no 2D / 3D switch). So taps on the frame cannot be read from these glasses directly
+ * ([VitureGen1Framer] makes the accelerometer from the pose), and only their own button or VITURE's SDK (the Pocket XR
+ * Glasses Bridge) switches their 3D.
  */
 object VitureGen1Protocol {
     /** First generation VITURE glasses, from VITURE's SDK page: the Pro, the Luma, the Luma Pro. */

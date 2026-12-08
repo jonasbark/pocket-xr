@@ -78,6 +78,7 @@
     <string name="pc_screen_trouble_permission">Apollo가 이 휴대전화를 차단하고 있어요. PC에서 %1$s을(를) 열고 클라이언트로 가서 이 휴대전화의 앱 실행, 마우스, 키보드를 켜세요. 그런 다음 ‘연결’을 탭하세요.</string>
     <string name="pc_screen_trouble_unpaired">PC가 더 이상 이 휴대전화를 알지 못해요. 아래에서 PC를 탭해 다시 페어링하세요.</string>
     <string name="pc_screen_connect">연결</string>
+    <string name="pc_screen_stop_connecting">중지하고 설정 보기</string>
     <string name="pc_screen_enter_pin">PC의 Sunshine 또는 Apollo 웹 페이지(PIN 탭)에 PIN %1$s을(를) 입력하세요. Apollo라면 이어서 거기서 이 기기에 앱 실행, 마우스, 키보드 권한을 주세요.</string>
     <string name="pc_screen_paired_with">%1$s와(과) 페어링했어요. 연결하면 화면을 스트리밍해요.</string>
     <string name="pc_screen_pair_failed">페어링 실패: %1$s</string>

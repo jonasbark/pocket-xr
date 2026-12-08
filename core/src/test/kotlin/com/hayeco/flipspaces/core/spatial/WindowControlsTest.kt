@@ -136,9 +136,11 @@ class WindowControlsTest {
             val gapMid = -l.gapM / p.heightM / 2f
             val z = PanelHitTester.hit(rayThrough(PanelCurve.rect(p, 0.49f, gapMid, 0.51f, gapMid + 1e-4f)), p)?.zone
             assertTrue("curve $c: $z in the gap", z == null || z == PanelZone.BODY || z == PanelZone.TITLE_BAR)
-            // The resize handle's two bars are outside the body, at its bottom right corner.
-            for (r in PanelCurve.cornerBracket(p)) {
-                val mid = PanelCurve.vertex(r, 0f, 0f)
+            // The resize handle (1.6.64: its arc's middle and ends, at rest) is outside the body, at its bottom right corner.
+            val arc = CornerArc.shape(p, 0f, 0f, 0f)
+            for (t in listOf(0f, 0.5f, 1f)) {
+                val (u, v) = CornerArc.pathPoint(p, arc, t)
+                val mid = PanelCurve.point(p, u - 0.5f, 0.5f - v)
                 val s = PanelCurve.intersect(Ray(Vec3.ZERO, mid.normalized()), p)!!
                 assertTrue("curve $c: handle at ${s.x}, ${s.y}", s.x > 0.4f && s.y < -0.4f && (s.x > 0.5f || s.y < -0.5f))
                 assertEquals(PanelZone.CORNER, PanelHitTester.hit(Ray(Vec3.ZERO, mid.normalized()), p)?.zone)

@@ -33,7 +33,7 @@ class TrackpadMenu126Test {
     fun theEverySessionThingsAreTheQuickTilesFirst() {
         val quick = TrackpadMenu.sections(session).first()
         assertEquals(Section.QUICK, quick.first)
-        assertEquals(listOf(Item.STEADY, Item.POCKET_MODE, Item.GAME_KEYS, Item.CONTROL_CENTER, Item.RECORD, Item.PHONE_HOME, Item.SETTINGS), quick.second)
+        assertEquals(listOf(Item.STEADY, Item.POCKET_MODE, Item.GAME_KEYS, Item.CONTROL_CENTER, Item.RECORD, Item.WALLPAPER, Item.PHONE_HOME, Item.SETTINGS), quick.second)
         assertEquals(listOf(Item.TEXT_SIZE, Item.SIDE_BY_SIDE), TrackpadMenu.sections(session)[1].second)
     }
 
@@ -126,6 +126,8 @@ class TrackpadMenu126Test {
         )
         val open = TrackpadMenu.items(all)
         val cover = TrackpadMenu.items(all.copy(cover = true))
-        assertEquals(Item.entries.toSet() - TrackpadMenu.CONTROL_CENTER_ONLY, (open + cover).toSet())
+        // 1.6.75: Open the Space only shows before the Space is up.
+        val before = TrackpadMenu.items(State(glassesConnected = true))
+        assertEquals(Item.entries.toSet() - TrackpadMenu.CONTROL_CENTER_ONLY, (open + cover + before).toSet())
     }
 }

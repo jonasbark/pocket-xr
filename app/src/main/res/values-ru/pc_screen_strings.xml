@@ -78,6 +78,7 @@
     <string name="pc_screen_trouble_permission">Apollo блокирует этот телефон. На PC откройте %1$s, перейдите в «Клиенты» и включите для этого телефона запуск приложений, мышь и клавиатуру. Затем нажмите «Подключить».</string>
     <string name="pc_screen_trouble_unpaired">PC больше не знает этот телефон. Нажмите на свой PC ниже, чтобы снова выполнить сопряжение.</string>
     <string name="pc_screen_connect">Подключить</string>
+    <string name="pc_screen_stop_connecting">Остановить и показать настройки</string>
     <string name="pc_screen_enter_pin">Введите PIN %1$s на PC, на веб-странице Sunshine или Apollo (вкладка PIN). Для Apollo затем дайте там этому устройству права на запуск приложений, мышь и клавиатуру.</string>
     <string name="pc_screen_paired_with">Сопряжено с %1$s. Подключитесь, чтобы транслировать его экран.</string>
     <string name="pc_screen_pair_failed">Не удалось выполнить сопряжение: %1$s</string>

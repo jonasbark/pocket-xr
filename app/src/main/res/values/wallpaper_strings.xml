@@ -11,6 +11,8 @@
     <string name="wallpaper_picture">Your picture</string>
     <string name="wallpaper_brightness">Brightness: %1$d %%</string>
     <string name="wallpaper_picture_width">Picture width: %1$d°</string>
+    <!-- Turns the wallpaper around you, from -180 to 180 degrees; Crr66 wanted a panorama's cinema screen in front -->
+    <string name="wallpaper_turn">Turn: %1$d°</string>
     <string name="wallpaper_picture_help">A 360° panorama (twice as wide as it is tall) goes all around you. Any other picture is a big screen ahead, lit by its own colours.</string>
     <string name="wallpaper_choose">Choose a picture</string>
     <string name="wallpaper_change">Choose another picture</string>

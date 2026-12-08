@@ -78,6 +78,7 @@
     <string name="pc_screen_trouble_permission">Apollo sta bloccando questo telefono. Sul PC, apri %1$s, vai in Client e attiva Avvio app, Mouse e Tastiera per questo telefono. Poi tocca «Connetti».</string>
     <string name="pc_screen_trouble_unpaired">Il PC non conosce più questo telefono. Tocca il tuo PC qui sotto per associarlo di nuovo.</string>
     <string name="pc_screen_connect">Connetti</string>
+    <string name="pc_screen_stop_connecting">Interrompi e mostra impostazioni</string>
     <string name="pc_screen_enter_pin">Inserisci il PIN %1$s sul PC, nella pagina web di Sunshine o di Apollo (scheda PIN). Con Apollo, poi dai lì a questo dispositivo i permessi di avvio app, mouse e tastiera.</string>
     <string name="pc_screen_paired_with">Associato a %1$s. Connettiti per trasmettere il suo schermo.</string>
     <string name="pc_screen_pair_failed">Associazione non riuscita: %1$s</string>
