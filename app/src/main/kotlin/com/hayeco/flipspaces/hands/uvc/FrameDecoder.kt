@@ -41,12 +41,6 @@ interface FrameDecoder : Closeable {
      */
     fun recycle(bitmap: Bitmap) = Unit
 
-    /**
-     * A frame never reached the decoder (the camera link broke it): for H.264 and HEVC the pictures after it are broken
-     * until the next keyframe, so they are held back (8 December 2026). Others ignore it.
-     */
-    fun gap() = Unit
-
     /** What the decoder saw since it started, for the log; null when there is nothing to say. */
     fun statsLine(): String? = null
 
@@ -138,7 +132,7 @@ private class CodecDecoder(
     // 8 December 2026 (XREAL Eye, Find N5): about 1 in 10 kept pictures were grey blocks. A frame the codec had no input
     // buffer for within 10 ms was dropped without a word, and every picture after it, until a keyframe, was decoded
     // from a missing one. Now the wait is longer, and after a missing frame the pictures are held back (by their
-    // timestamps, as the codec answers several frames late) until a keyframe, or [XrealEyeCamera.MAX_HELD_BACK_FRAMES].
+    // timestamps, as the codec answers several frames late) until a keyframe, or [MAX_HELD_BACK_FRAMES].
     private var waitingForKey = false
     private var heldInARow = 0
     private val brokenPts = HashSet<Long>()
@@ -151,7 +145,9 @@ private class CodecDecoder(
     private var keyInterval = -1L
     private var gaveUp = 0L
 
-    override fun gap() {
+    // A frame that never reached the codec. Only the decoder's own misses count: the stream's broken-frame count comes
+    // up to a second late, and acting on it would hold back good pictures after a keyframe that came in that second.
+    private fun gap() {
         gaps++
         waitingForKey = true
         heldInARow = 0
@@ -211,7 +207,7 @@ private class CodecDecoder(
                 lastKeyAt = fed
                 waitingForKey = false
             } else if (waitingForKey) {
-                if (++heldInARow > com.hayeco.flipspaces.core.uvc.XrealEyeCamera.MAX_HELD_BACK_FRAMES) {
+                if (++heldInARow > MAX_HELD_BACK_FRAMES) {
                     waitingForKey = false
                     gaveUp++
                 } else {
@@ -268,6 +264,12 @@ private class CodecDecoder(
     private companion object {
         /** 8 December 2026: 30 ms (was 10); a frame that still finds no buffer is counted and held back as a gap. */
         const val INPUT_WAIT_US = 30_000L
+
+        /**
+         * The longest a run of pictures is held back waiting for a keyframe after a missing frame: an encoder that sends
+         * keyframes only at the start would otherwise stop the pictures for good.
+         */
+        const val MAX_HELD_BACK_FRAMES = 30
     }
 
     override fun close() {

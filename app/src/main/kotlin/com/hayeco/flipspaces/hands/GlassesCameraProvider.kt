@@ -701,9 +701,6 @@ object GlassesCameraProvider {
                 },
                 onStats = { st ->
                     tracking.dropped(st.dropped - brokenSeen)
-                    // 8 December 2026: a frame the link broke never reaches the decoder; the pictures after it wait
-                    // for a keyframe (FrameDecoder.gap).
-                    if (st.dropped > brokenSeen) frameDecoder.gap()
                     brokenSeen = st.dropped
                     val agreed = s.agreed
                     usbLine = "USB: ${choice.label}, ${st.frames} frames, ${st.dropped} broken, ${st.badHeaders} bad headers, " +

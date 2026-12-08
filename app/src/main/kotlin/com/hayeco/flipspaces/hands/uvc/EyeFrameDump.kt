@@ -6,6 +6,7 @@ import android.graphics.Matrix
 import android.os.SystemClock
 import com.hayeco.flipspaces.Log
 import java.io.File
+import java.util.Locale
 
 /**
  * Pictures from the glasses camera for measuring where hands sit in it (XREAL Eye, 8 December 2026: hands held at a
@@ -56,8 +57,8 @@ object EyeFrameDump {
         Thread({
             runCatching {
                 val d = dir(context).apply { mkdirs() }
-                d.listFiles { f -> f.name.startsWith("frame-%02d-".format(index)) }?.forEach { it.delete() }
-                val name = "frame-%02d-%dx%d-%d.jpg".format(index, upright.width, upright.height, System.currentTimeMillis())
+                d.listFiles { f -> f.name.startsWith("frame-%02d-".format(Locale.ROOT, index)) }?.forEach { it.delete() }
+                val name = "frame-%02d-%dx%d-%d.jpg".format(Locale.ROOT, index, upright.width, upright.height, System.currentTimeMillis())
                 File(d, name).outputStream().use { upright.compress(Bitmap.CompressFormat.JPEG, 90, it) }
                 Log.i("FlipSpacesHands", "Camera frame kept: $DIR/$name")
             }.onFailure { Log.w("FlipSpacesHands", "Camera frame not kept: ${it.message}") }

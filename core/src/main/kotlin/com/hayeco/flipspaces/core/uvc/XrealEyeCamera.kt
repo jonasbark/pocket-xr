@@ -217,11 +217,4 @@ object XrealEyeCamera {
 
     /** The bottom band no pinch starts in ([com.hayeco.flipspaces.core.hands.PinchLockSettings.lowBandShare]): 6 %, the Aura's 12 % halved. */
     const val LOW_BAND_SHARE = 0.06f
-
-    /**
-     * The longest a broken picture run is held back waiting for a keyframe after a frame the decoder never got: frames
-     * after it decode as blocks until the next keyframe (about 1 in 10 of the kept frames on 8 December), and an
-     * encoder sending keyframes only at the start would otherwise stop the pictures for good.
-     */
-    const val MAX_HELD_BACK_FRAMES = 30
 }
