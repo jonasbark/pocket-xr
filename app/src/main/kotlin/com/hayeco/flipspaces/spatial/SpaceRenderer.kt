@@ -1234,7 +1234,11 @@ class SpaceRenderer(private val context: Context) : GLSurfaceView.Renderer {
         // Unreleased (local mode): the windows face the view, flat, not the head ([PanelFacing]); with glasses, the head.
         com.hayeco.flipspaces.core.spatial.PanelFacing.yawDeg = if (localView) manualYaw else null
         // Unreleased (local mode): windows stack by raise order, and a window dropped at a screen edge snaps there.
-        com.hayeco.flipspaces.core.spatial.PanelOrder.raiseOnly = localView
+        // Unreleased (Jonas, 2D on the glasses: "I can't move other apps in front of the mac window that is currently
+        // centered", which sat at 0.93 m, the others at 1.4 m): in 2D there is no depth to see, so the nearer window
+        // always covering the farther one only got in the way; there too the window raised last is in front. In side by
+        // side 3D the nearer one stays in front, as the eyes see it.
+        com.hayeco.flipspaces.core.spatial.PanelOrder.raiseOnly = localView || stereo != StereoMode.SIDE_BY_SIDE
         pointer.edgeSnap = localView
         gameClock?.let {
             drawGameClockFrame(it)

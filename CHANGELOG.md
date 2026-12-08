@@ -4,6 +4,9 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 
 ## Unreleased
 
+- **In 2D the window you bring forward is in front.** A window pushed closer covered every window behind it, and
+  moving another one over it left it underneath. In 2D, with no depth to see, windows now stack as on a desktop:
+  the one picked up or tapped last is in front. In 3D side by side the nearer window stays in front.
 - **Resize a window from the trackpad with a tap on its corner.** The round handle at a window's corner only resized
   after a long press, so a tap or a drag on it seemed to do nothing. Now a tap on it picks the window up to resize,
   as a tap on its bar picks it up to move: move the finger to size it, its shape too, and tap again to let go.
