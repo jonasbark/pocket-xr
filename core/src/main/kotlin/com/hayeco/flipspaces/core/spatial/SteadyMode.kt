@@ -115,8 +115,17 @@ object SteadyMode {
      */
     const val REPLUG_MS = 15_000L
 
-    fun dropped(nowMs: Long, lastDropMs: Long?, linkOpenedMs: Long? = null): Dropped = when {
-        linkOpenedMs != null && nowMs - linkOpenedMs in 0 until REPLUG_MS -> Dropped.REPLUG
+    /**
+     * Unreleased (Jonas, XREAL One Pro: "I can't turn off Ultrawide on the glasses - it always reverts back"): turning
+     * Ultrawide off in the glasses' own menu makes their display go and come back, but they stay on USB. Taken as a
+     * re-plug, Steady mode was put back every time. A re-plug is one where the glasses left USB within this long before;
+     * a display that came back with the glasses on USB all along is the user's own way out ([Dropped.LEAVE]).
+     */
+    const val USB_REPLUG_MS = 60_000L
+
+    fun dropped(nowMs: Long, lastDropMs: Long?, linkOpenedMs: Long? = null, usbUnpluggedMs: Long? = null): Dropped = when {
+        linkOpenedMs != null && nowMs - linkOpenedMs in 0 until REPLUG_MS ->
+            if (usbUnpluggedMs == null || nowMs - usbUnpluggedMs in 0 until USB_REPLUG_MS) Dropped.REPLUG else Dropped.LEAVE
         lastDropMs != null && nowMs - lastDropMs in 0 until SECOND_DROP_MS -> Dropped.LEAVE
         else -> Dropped.BACK_IN
     }

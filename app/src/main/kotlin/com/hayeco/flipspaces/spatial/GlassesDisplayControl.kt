@@ -682,7 +682,7 @@ object GlassesDisplayControl {
                         // out properly if it happens again soon ([com.hayeco.flipspaces.core.spatial.SteadyMode.dropped]).
                         val uw = commands.ultrawide
                         if (steadyWant == null && steadyHeld && lastUltrawide == 1 && uw == 0) {
-                            val what = com.hayeco.flipspaces.core.spatial.SteadyMode.dropped(now, lastDropMs, linkOpenedMs)
+                            val what = com.hayeco.flipspaces.core.spatial.SteadyMode.dropped(now, lastDropMs, linkOpenedMs, usbUnpluggedMs)
                             // 1.4.2: a re-plug is not the user's button, so it does not count toward leaving.
                             if (what != com.hayeco.flipspaces.core.spatial.SteadyMode.Dropped.REPLUG) lastDropMs = now
                             steadyStartedMs = SystemClock.elapsedRealtime()
@@ -715,7 +715,7 @@ object GlassesDisplayControl {
                                 stereoAsked = false
                                 // The user's own way out (their button twice), so it is remembered like the trackpad's key.
                                 app?.let { SpaceStore(it).steadyRemembered = false }
-                                Log.i(TAG, "Steady mode: the glasses left Ultrawide again within ${com.hayeco.flipspaces.core.spatial.SteadyMode.SECOND_DROP_MS / 1000} s; ending Steady mode properly")
+                                Log.i(TAG, if (now - linkOpenedMs < com.hayeco.flipspaces.core.spatial.SteadyMode.REPLUG_MS) "Steady mode: the glasses' display came back without Ultrawide while they stayed on USB (turned off in their menu); ending Steady mode, not remembered" else "Steady mode: the glasses left Ultrawide again within ${com.hayeco.flipspaces.core.spatial.SteadyMode.SECOND_DROP_MS / 1000} s; ending Steady mode properly")
                             }
                         }
                         // 1.6.38: Ultrawide came on soon after Steady mode was turned off: the turn on, sent just before, was

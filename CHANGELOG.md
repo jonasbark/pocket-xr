@@ -4,6 +4,10 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
 
 ## Unreleased
 
+- **Ultrawide turned off on the glasses stays off.** On the XREAL One Pro, turning Ultrawide off in the glasses' menu
+  makes their display go and come back, and Pocket XR took that for the cable being plugged in again and turned
+  Steady mode back on, every time. When the glasses stayed on USB all along it is now your choice: Steady mode ends
+  and is not turned on again at the next start.
 - **Windows stay on a view that doesn't turn.** In Ultrawide, or with head tracking off, the view is fixed, yet a
   window could be dragged up past its top edge and only a faded corner of it stayed in sight. A window let go partly
   off such a view now slides back onto it, its size kept.

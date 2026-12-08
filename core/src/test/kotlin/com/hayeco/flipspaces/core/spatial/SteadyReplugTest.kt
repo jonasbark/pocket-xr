@@ -12,6 +12,17 @@ class SteadyReplugTest {
         assertEquals(SteadyMode.Dropped.REPLUG, SteadyMode.dropped(100_000L, 95_000L, linkOpenedMs = 99_000L))
     }
 
+    /** Unreleased (Jonas, XREAL One Pro): Ultrawide turned off in the glasses' menu re-plugs their display, not USB. */
+    @Test
+    fun aDisplayThatCameBackWhileTheGlassesStayedOnUsbIsTheUsersWayOut() {
+        // Off USB 5 s before: a real re-plug, put back.
+        assertEquals(SteadyMode.Dropped.REPLUG, SteadyMode.dropped(100_000L, null, linkOpenedMs = 98_000L, usbUnpluggedMs = 95_000L))
+        // On USB for minutes: the user's own way out.
+        assertEquals(SteadyMode.Dropped.LEAVE, SteadyMode.dropped(400_000L, null, linkOpenedMs = 398_000L, usbUnpluggedMs = 100_000L))
+        // Never off USB in this run.
+        assertEquals(SteadyMode.Dropped.LEAVE, SteadyMode.dropped(400_000L, null, linkOpenedMs = 398_000L, usbUnpluggedMs = Long.MIN_VALUE / 2))
+    }
+
     @Test
     fun onAnOldLinkItIsTheButtonAsBefore() {
         val long = 100_000L - SteadyMode.REPLUG_MS - 1L
