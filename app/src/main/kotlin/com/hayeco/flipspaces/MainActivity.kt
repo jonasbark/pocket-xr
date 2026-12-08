@@ -190,6 +190,8 @@ class MainActivity : ComponentActivity() {
                     onSendLogs = { SendLogs.send(this, this) },
                     onOpenTour = { startActivity(Intent(this, TourActivity::class.java)) },
                     onOpenPcScreens = { startActivity(Intent(this, XrHomeActivity::class.java)) },
+                    // 1.6.75: the wallpaper picker, near the top of the settings list.
+                    onOpenWallpaper = { startActivity(Intent(this, WallpaperActivity::class.java)) },
                     onGlassesCheck = { startActivity(trackpadIntent().putExtra(TrackpadActivity.EXTRA_GLASSES_CHECK, true)) },
                 )
             }

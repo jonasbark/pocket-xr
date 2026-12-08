@@ -64,7 +64,7 @@ class TrackpadMenu126Test {
     @Test
     fun theQuickTilesComeFirstInTheModelsOrder() {
         val screen = menu(session)
-        assertEquals(listOf("steady", "pocket_mode", "game_keys", "control_center", "record", "phone_home", "settings"), tiles(screen))
+        assertEquals(listOf("steady", "pocket_mode", "game_keys", "control_center", "record", "wallpaper", "phone_home", "settings"), tiles(screen))
         val tags = screen.menuRowTags()
         assertTrue("tiles before the sections", tags.indexOfFirst { it.startsWith(PadScreen.MENU_TILE) } < tags.indexOfFirst { it.startsWith("menu:section:") })
     }
@@ -78,8 +78,8 @@ class TrackpadMenu126Test {
 
     @Test
     fun withoutTheSpaceItsTilesAreLeftOut() {
-        assertEquals(listOf("phone_home", "settings"), tiles(menu(emptyMap())))
-        assertEquals(listOf("unlock", "phone_home", "settings"), tiles(menu(mapOf("phoneLocked" to true))))
+        assertEquals(listOf("wallpaper", "phone_home", "settings"), tiles(menu(emptyMap())))
+        assertEquals(listOf("unlock", "wallpaper", "phone_home", "settings"), tiles(menu(mapOf("phoneLocked" to true))))
     }
 
     @Test

@@ -147,6 +147,21 @@ object WallpaperLoader {
     fun pictureFile(context: Context): File = File(File(context.filesDir, "wallpaper"), "picture.jpg")
 
     /**
+     * The saved picture, small (about 512 pixels wide), for its tile on the phone, and whether it is a panorama; null
+     * while none is saved. Off the main thread. 1.6.75: moved here from Spatial windows for the Wallpaper screen.
+     */
+    fun pictureThumb(context: Context): Pair<Bitmap, Boolean>? {
+        val f = pictureFile(context)
+        if (!f.exists()) return null
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(f.path, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= 512) sample *= 2
+        val bmp = android.graphics.BitmapFactory.decodeFile(f.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        return bmp to Wallpaper.isPanorama(bounds.outWidth, bounds.outHeight)
+    }
+
+    /**
      * Copies the picture at [uri] (the photo picker's) into the app's own files, at most [MAX_SIDE] pixels on its longer
      * side (its orientation applied), so the Space can read it at any time. Off the main thread. Returns its size and
      * whether it is a panorama, for the phone's line, or throws.

@@ -786,6 +786,18 @@ interface PadHost {
     /** 0.5.87: the app's settings home. */
     fun openSettings()
 
+    /**
+     * 1.6.75 (a YouTube viewer could not find how to start the Space): what the trackpad's top says while no Space runs
+     * ([com.hayeco.flipspaces.core.pointer.SpacePrompt]), whether the glasses are plugged in, and the Space opened on them
+     * the way Spatial windows' Open the Space does.
+     */
+    fun spacePrompt(): com.hayeco.flipspaces.core.pointer.SpacePrompt = com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE
+    fun glassesConnected(): Boolean = false
+    fun openSpace() {}
+
+    /** 1.6.75 (Mike: wallpapers far easier to find): the wallpaper picker, one tap from the Menu. */
+    fun openWallpaper() {}
+
     /** 0.5.99: whether the Space is recording, and start ([on]) or stop it. */
     fun recordingGlasses(): Boolean
     fun recordGlasses(on: Boolean)
@@ -1322,6 +1334,71 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         requestLayout()
     }
 
+    /**
+     * 1.6.75 (a YouTube viewer: "home button says please launch a space, but went thru all the menu, option just can't
+     * find it"): while no Space runs, the open phone's trackpad says so across its top, under any update banner. With the
+     * glasses in: a line and an accent Open the Space button, the same open as Spatial windows' button. Without them: a
+     * plain line to plug them in. A toast was all there was before, and only after a touch. Not on the cover screen.
+     */
+    private var shownPrompt = com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE
+    private val spaceIcon = context.icon(R.drawable.ic_open_space, 22f)
+    private val spaceText = context.padText("", 14f, WHITE, bold = true).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END }
+    private val spaceOpen = context.padText(context.getString(R.string.home_open_space), 14f, WHITE, bold = true).apply {
+        gravity = Gravity.CENTER
+        maxLines = 1
+        background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = context.dpf(20f)
+            setColor(com.hayeco.flipspaces.core.Look.ACCENT_DEEP)
+        }
+        setPadding(context.dp(16f), 0, context.dp(16f), 0)
+        tag = SPACE_PROMPT_OPEN
+        setOnClickListener { host.openSpace() }
+    }
+    private val spaceBanner = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(context.dp(14f), context.dp(8f), context.dp(8f), context.dp(8f))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = context.dpf(16f)
+            setColor(com.hayeco.flipspaces.core.Look.GLASS_RAISED or 0xFF000000.toInt())
+            setStroke(context.dp(1f), com.hayeco.flipspaces.core.Look.RIM)
+        }
+        addView(spaceIcon, LinearLayout.LayoutParams(context.dp(22f), context.dp(22f)))
+        addView(spaceText, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(10f) })
+        addView(spaceOpen, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT).apply { marginStart = context.dp(8f) })
+        visibility = View.GONE
+        isClickable = true
+    }
+
+    /** 1.6.75: the prompt for the host's state now; the trackpad asks as the Space or the glasses come and go. */
+    fun refreshSpacePrompt() {
+        val p = if (cover) com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE else host.spacePrompt()
+        if (p == shownPrompt && (spaceBanner.visibility == View.VISIBLE) == (p != com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE)) return
+        shownPrompt = p
+        val open = p == com.hayeco.flipspaces.core.pointer.SpacePrompt.OPEN
+        spaceText.text = when (p) {
+            com.hayeco.flipspaces.core.pointer.SpacePrompt.OPEN -> context.getString(R.string.find_space_ready)
+            com.hayeco.flipspaces.core.pointer.SpacePrompt.PLUG_IN -> context.getString(R.string.find_plug_in)
+            com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE -> ""
+        }
+        spaceOpen.visibility = if (open) View.VISIBLE else View.GONE
+        // The accent rim only when there is something to tap, so the button is what the eye lands on.
+        (spaceBanner.background as? android.graphics.drawable.GradientDrawable)?.setStroke(context.dp(1f), if (open) com.hayeco.flipspaces.core.Look.ACCENT else com.hayeco.flipspaces.core.Look.RIM)
+        spaceIcon.alpha = if (open) 1f else 0.7f
+        spaceBanner.visibility = if (p != com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE) View.VISIBLE else View.GONE
+        if (drawer.visibility == View.VISIBLE) buildDrawer()
+        requestLayout()
+    }
+
+    /** 1.6.75: the prompt on screen now (the tests). */
+    val spacePromptShown: com.hayeco.flipspaces.core.pointer.SpacePrompt
+        get() = if (spaceBanner.visibility == View.VISIBLE) shownPrompt else com.hayeco.flipspaces.core.pointer.SpacePrompt.NONE
+
+    /** 1.6.75: the prompt's Open the Space, as a tap would press it (the tests). */
+    fun pressOpenSpace() {
+        spaceOpen.performClick()
+    }
+
     /** 1.1.15: whether the banner is on screen (the tests, and the notification permission's ask). */
     val updateShown: Boolean get() = updateBanner.visibility == View.VISIBLE
 
@@ -1602,7 +1679,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
 
     init {
         setBackgroundColor(BACKGROUND)
-        listOf(pad, drawerButton, selector, hint, laserTip, bar, sideBack, sideHome, curveKey, coverMouseChip, updateBanner).forEach { addView(it) }
+        listOf(pad, drawerButton, selector, hint, laserTip, bar, sideBack, sideHome, curveKey, coverMouseChip, updateBanner, spaceBanner).forEach { addView(it) }
         mainKeys.values.forEach { addView(it) }
         coverKeys.values.forEach { addView(it) }
         addView(lockKey)
@@ -1687,6 +1764,8 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         curveKey.visibility = if (cover) View.GONE else View.VISIBLE
         // 1.1.15: the update banner on the open phone only.
         updateBanner.visibility = if (!cover && updateVersion != null) View.VISIBLE else View.GONE
+        // 1.6.75: the Space prompt on the open phone only, as the cover has no room (its Menu has the tile).
+        refreshSpacePrompt()
         // 0.5.106: the open phone's keys; landscape has room for Keyboard and Recentre only.
         for ((b, k) in mainKeys) {
             val shown = !cover && if (b == CoverButton.STEADY) landscape && host.steadyOffered() else !landscape || b == CoverButton.KEYBOARD || b == CoverButton.RECENTRE
@@ -1915,11 +1994,16 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             put(selector, w - pl - dp(24f) - sw, cy - sh / 2, sw, sh)
             selectorBottom = cy + sh / 2
             // 1.1.15: the update banner between the drawer button and the selector, over the top of the pad.
+            val left = pl + dp(12f) + dp(50f) + dp(16f)
+            val bw = minOf(dp(440f), w - pl - dp(24f) - sw - dp(16f) - left)
+            val bx = left + ((w - pl - dp(24f) - sw - dp(16f) - left) - bw) / 2
+            var by = cy - dp(26f)
             if (updateBanner.visibility == View.VISIBLE) {
-                val left = pl + dp(12f) + dp(50f) + dp(16f)
-                val bw = minOf(dp(440f), w - pl - dp(24f) - sw - dp(16f) - left)
-                put(updateBanner, left + ((w - pl - dp(24f) - sw - dp(16f) - left) - bw) / 2, cy - dp(26f), bw, dp(52f))
+                put(updateBanner, bx, by, bw, dp(52f))
+                by += dp(52f) + dp(8f)
             }
+            // 1.6.75: the Space prompt in the same place, or under the update banner when both show.
+            if (spaceBanner.visibility == View.VISIBLE) put(spaceBanner, bx, by, bw, dp(56f))
             put(sideBack, pl + dp(6f), h - pt - dp(6f) - dp(54f), dp(70f), dp(54f))
             put(sideHome, w - pl - dp(6f) - dp(70f), h - pt - dp(6f) - dp(54f), dp(70f), dp(54f))
             // 0.5.19: Curve between Back and Home, the same size, so a thumb finds it from either. 0.5.106: Keyboard on its left
@@ -1939,11 +2023,15 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             // Portrait: the drawer button 7 / 48, the selector centred on it, the pad from 34 below
             // the selector to 10 above the bar, the 80 tall bar 20 from the bottom and the sides.
             // 1.1.15: the update banner at the very top; the drawer button, the selector and Keyboard move down under it.
-            val down = if (updateBanner.visibility == View.VISIBLE) {
+            var down = 0
+            if (updateBanner.visibility == View.VISIBLE) {
                 put(updateBanner, dp(12f), dp(44f), w - dp(24f), dp(56f))
-                dp(56f) + dp(8f)
-            } else {
-                0
+                down += dp(56f) + dp(8f)
+            }
+            // 1.6.75: the Space prompt under it, a little taller for its two lines; the rest moves down the same way.
+            if (spaceBanner.visibility == View.VISIBLE) {
+                put(spaceBanner, dp(12f), dp(44f) + down, w - dp(24f), dp(64f))
+                down += dp(64f) + dp(8f)
             }
             put(drawerButton, dp(7f), dp(48f) + down, dp(50f), dp(50f))
             // 0.5.19: Curve at the top right, across from the drawer button. 0.5.106: Keyboard there; Curve joins the row of
@@ -2327,6 +2415,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
             airOn = air && host.airDisplayOn(),
             directionApplies = com.hayeco.flipspaces.core.pointer.TrackpadSettings.directionApplies(settings.mode),
             developerShown = developerShown,
+            glassesConnected = host.glassesConnected(),
         )
     }
 
@@ -2421,7 +2510,7 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
     private fun itemViews(item: TrackpadMenu.Item, state: TrackpadMenu.State): List<View> {
         val c = context
         return when (item) {
-            MenuItem.STEADY, MenuItem.POCKET_MODE, MenuItem.GAME_KEYS, MenuItem.CONTROL_CENTER, MenuItem.RECORD, MenuItem.UNLOCK, MenuItem.PHONE_HOME, MenuItem.SETTINGS, MenuItem.EXIT -> emptyList()
+            MenuItem.OPEN_SPACE, MenuItem.STEADY, MenuItem.POCKET_MODE, MenuItem.GAME_KEYS, MenuItem.CONTROL_CENTER, MenuItem.RECORD, MenuItem.UNLOCK, MenuItem.WALLPAPER, MenuItem.PHONE_HOME, MenuItem.SETTINGS, MenuItem.EXIT -> emptyList()
             // 1.2.3 (issue 57): the focused window's text size, remembered for its app.
             MenuItem.SHAPE -> host.focusedShape()?.let { (label, aspect) ->
                 val presets = com.hayeco.flipspaces.core.spatial.WindowShape.Preset.entries
@@ -2832,6 +2921,12 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
         val grid = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         val tiles = items.map { item ->
             when (item) {
+                // 1.6.75 (a YouTube viewer could not find how to start the Space): first, in the accent, while the glasses
+                // wait for it.
+                MenuItem.OPEN_SPACE -> tile(item, R.drawable.ic_open_space, c.getString(R.string.home_open_space), null, c.getString(R.string.find_open_space_description), highlight = true) {
+                    closeDrawer()
+                    host.openSpace()
+                }
                 MenuItem.STEADY -> {
                     val on = host.steadyOn()
                     tile(item, R.drawable.ic_cover_steady, c.getString(R.string.pad_steady_mode), on, c.getString(R.string.pad_steady_mode)) {
@@ -2870,6 +2965,11 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
                     closeDrawer()
                     host.unlockPhone()
                 }
+                // 1.6.75 (Mike: wallpapers far easier to find): the picker straight away.
+                MenuItem.WALLPAPER -> tile(item, R.drawable.ic_wallpaper, c.getString(R.string.wallpaper_title), null, c.getString(R.string.find_wallpaper_description)) {
+                    closeDrawer()
+                    host.openWallpaper()
+                }
                 MenuItem.PHONE_HOME -> tile(item, R.drawable.ic_back_home, c.getString(R.string.pad_phone_home), null, c.getString(R.string.pad_phone_home_description)) { host.returnHome() }
                 // 0.5.87, 0.5.103: the app's settings home.
                 MenuItem.SETTINGS -> tile(item, R.drawable.ic_settings_sliders, c.getString(R.string.pad_settings), null, c.getString(R.string.pad_settings)) { host.openSettings() }
@@ -2892,9 +2992,10 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
      * 1.2.6: one quick tile: a 22 icon over an 11 sp label of two lines at most, the cards' fill and rim, or the accent's
      * faint fill and rim while [on]. TalkBack reads [description] as one button, or a switch with its state.
      */
-    private fun tile(item: TrackpadMenu.Item, iconRes: Int, label: String, on: Boolean?, description: String, onClick: () -> Unit): View {
+    private fun tile(item: TrackpadMenu.Item, iconRes: Int, label: String, on: Boolean?, description: String, highlight: Boolean = false, onClick: () -> Unit): View {
         val c = context
-        val lit = on == true
+        // 1.6.75: [highlight] lights a button tile the same way, for the one thing to do next (Open the Space).
+        val lit = on == true || highlight
         return LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -3671,6 +3772,9 @@ internal class PadScreen(context: Context, private val host: PadHost) : ViewGrou
 
         /** 1.2.6: a quick tile's tag is this and its item's name ("menu:tile:pocket_mode"). */
         const val MENU_TILE = "menu:tile:"
+
+        /** 1.6.75: the trackpad prompt's Open the Space button. */
+        const val SPACE_PROMPT_OPEN = "pad:space-prompt:open"
 
         /** 1.2.6: the room above a section's heading, a quick tile's height, and the wait before a Steady tile shows its state. */
         private const val SECTION_GAP = 24f
