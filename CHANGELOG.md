@@ -70,6 +70,9 @@ Each release lists what changed for people using Pocket XR. Versions follow [sem
   them; after that the phone and the Mac know each other and connect as before. Everything between them, the pictures included, is encrypted,
   and a Mac that turns up with another key is refused. The Mac's menu bar icon lists the paired phones and can
   forget them. Needs the updated WindowCast agent.
+- **A Mac is found again when its address changes.** Wi-Fi hands a Mac another address now and then, and the phone
+  kept trying the old one. While a known Mac is away, the phone looks for it by name on the Wi-Fi and connects
+  where it is now; an old entry for the same Mac goes by itself.
 - **Menus and popovers of Mac apps show in their windows.** A right click, a drop-down list or an autocomplete list
   opened on the Mac but never showed on the phone, because macOS draws them as windows of their own. They now show in
   place in the Mac window's picture (the part of a menu outside the window is cut off), and a click on them picks the

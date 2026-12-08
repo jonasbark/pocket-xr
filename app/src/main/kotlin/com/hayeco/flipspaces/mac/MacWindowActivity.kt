@@ -217,7 +217,7 @@ open class MacWindowActivity : Activity(), SurfaceHolder.Callback, MacLink.Sink 
             button(getString(R.string.mac_codes_match)) { MacLink.confirmPairing(compare.mac, compare.code, true) }
             button(getString(R.string.mac_codes_differ)) { MacLink.confirmPairing(compare.mac, compare.code, false) }
         }
-        for (mac in found) button(mac.name.ifBlank { mac.address }) { adding = false; MacLink.connect(mac.address, mac.port) }
+        for (mac in found) button(mac.name.ifBlank { mac.address }) { adding = false; MacLink.connect(mac.address, mac.port, mac.name) }
         val typed = addressField?.text?.toString() ?: MacLink.host ?: ""
         val field = EditText(this).apply {
             hint = getString(R.string.mac_address_hint)

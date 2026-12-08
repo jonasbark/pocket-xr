@@ -126,11 +126,17 @@ object MacLink {
     fun detach() {
         users = (users - 1).coerceAtLeast(0)
         if (users == 0) for (p in peers) p.close(State.IDLE)
+        lookForMovedMacs()
     }
 
-    /** Connects to the agent at [host]:[port] and remembers it; a Mac known already connects again. */
-    fun connect(host: String, port: Int) {
-        val p = peers.firstOrNull { it.host == host && it.port == port } ?: run {
+    /**
+     * Connects to the agent at [host]:[port] and remembers it; a Mac known already connects again. Unreleased (a Mac's
+     * address changes): a Mac found by its [name] that the phone knows at another address is that Mac, moved, not a new one.
+     */
+    fun connect(host: String, port: Int, name: String = "") {
+        val known = peers.firstOrNull { it.host == host && it.port == port }
+            ?: name.takeIf { it.isNotBlank() }?.let { n -> peers.firstOrNull { it.agentName == n } }?.also { it.moveTo(host, port, "picked on the connect page") }
+        val p = known ?: run {
             val used = peers.map { it.index }.toSet()
             val index = (0 until MAX_MACS).firstOrNull { it !in used } ?: run { Log.w(TAG, "too many Macs to add $host"); return }
             Peer(index, host, port, "", "").also { peers += it }
@@ -202,7 +208,10 @@ object MacLink {
     }
 
     /** One Mac: its connection, and what its agent said. Its window ids are phone ids ([MacIds]). */
-    private class Peer(val index: Int, val host: String, val port: Int, savedName: String, savedKey: String) : Connection.Listener {
+    private class Peer(val index: Int, savedHost: String, savedPort: Int, savedName: String, savedKey: String) : Connection.Listener {
+        /** Where the agent is; follows the Mac when its address changes ([moveTo]). */
+        @Volatile var host: String = savedHost
+        @Volatile var port: Int = savedPort
         var connection: Connection? = null
         /** Unreleased (pairing): the Mac's identity key, base64, as first paired; another key later is refused. */
         @Volatile var macKey: String = savedKey
@@ -220,6 +229,16 @@ object MacLink {
         /** The Mac's name as its agent says it (AGENT_INFO), kept for while it is away; else the address. */
         @Volatile var agentName: String = savedName
         val name: String get() = agentName.ifEmpty { host }
+
+        /** Unreleased (a Mac's address changes): the agent is now at [newHost]:[newPort]; connects there (main thread). */
+        fun moveTo(newHost: String, newPort: Int, why: String) {
+            if (newHost == host && newPort == port) return
+            Log.i(TAG, "$name moved from $host:$port to $newHost:$newPort ($why)")
+            host = newHost
+            port = newPort
+            save()
+            if (users > 0 && state != State.CONNECTED) connect()
+        }
 
         fun connect() {
             refusal = null
@@ -362,6 +381,7 @@ object MacLink {
         override fun onAgentInfo(c: Connection, json: String) {
             val got = runCatching { org.json.JSONObject(json).optString("host") }.getOrNull()?.takeIf { it.isNotBlank() } ?: return
             main.post {
+                dropDuplicatesOf(this, got)
                 if (got == agentName) return@post
                 agentName = got
                 windows = windows.map { it.copy(macName = got) }
@@ -400,6 +420,50 @@ object MacLink {
     private fun changed() {
         listeners.forEach { it() }
         publish()
+        lookForMovedMacs()
+    }
+
+    // Unreleased (a Mac's address changes): Wi-Fi hands a Mac another address now and then, and the phone kept knocking
+    // at the old one. While a known Mac is away, Bonjour (the agent's `_windowcast._tcp`, named as its AGENT_INFO) says
+    // where it went.
+
+    private var finder: MacFinder? = null
+
+    /** Looks on the Wi-Fi only while a Mac window is open and some known Mac isn't connected (main thread). */
+    private fun lookForMovedMacs() {
+        if (Looper.myLooper() != Looper.getMainLooper()) { main.post { lookForMovedMacs() }; return }
+        val ctx = appContext ?: return
+        val want = users > 0 && peers.any { it.state != State.CONNECTED && it.agentName.isNotEmpty() }
+        if (want && finder == null) {
+            finder = MacFinder(ctx) { found -> follow(found) }.also { it.start() }
+        } else if (!want && finder != null) {
+            finder?.stop()
+            finder = null
+        }
+    }
+
+    private fun follow(found: List<MacFinder.Mac>) {
+        for (mac in found) {
+            val there = peers.firstOrNull { it.host == mac.address && it.port == mac.port }
+            if (there != null) {
+                // Known there already: an entry of the same Mac for an old address is left over.
+                if (there.state == State.CONNECTED && there.agentName == mac.name) dropDuplicatesOf(there, mac.name)
+                continue
+            }
+            peers.firstOrNull { it.agentName == mac.name && it.state != State.CONNECTED }?.moveTo(mac.address, mac.port, "found by its name on the Wi-Fi")
+        }
+    }
+
+    /**
+     * [p], connected, says it is [name]: another entry of that name the phone keeps for an old address is the same Mac
+     * (no key yet, or the same key) and goes. Two Macs of one name with different keys both stay.
+     */
+    private fun dropDuplicatesOf(p: Peer, name: String) {
+        val stale = peers.filter { it !== p && it.agentName == name && it.state != State.CONNECTED && (it.macKey.isEmpty() || it.macKey == p.macKey) }
+        for (old in stale) {
+            Log.i(TAG, "$name is at ${p.host}:${p.port} now: its old entry for ${old.host}:${old.port} goes")
+            forget(old.index)
+        }
     }
 
     /**
