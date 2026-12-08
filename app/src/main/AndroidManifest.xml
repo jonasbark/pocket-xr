@@ -207,6 +207,12 @@
             android:exported="false"
             android:label="@string/manifest_spatial_windows" />
 
+        <!-- 1.6.75: the wallpaper picker on its own, from the trackpad Menu and near the top of Pocket XR Settings. -->
+        <activity
+            android:name=".WallpaperActivity"
+            android:exported="false"
+            android:label="@string/wallpaper_title" />
+
         <!-- 1.5.0: the tour, the tutorial a new install sees once and the Menu and Settings open at any time. -->
         <!-- Unreleased (Woodboah, an Aura puck): Pocket XR's home on an Android XR device itself, and PC screens without
              glasses on a phone (XrHomeActivity). -->
